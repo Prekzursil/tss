@@ -3,7 +3,8 @@
 ``build_deck.py`` sits outside the measured coverage scope (it is a one-shot artifact
 generator), so it is exercised end to end instead: a fresh build has to audit clean with
 the repository's own QA gate, carry a title and speaker notes on every slide, come out
-byte-identical when built twice, and take the figures of our runs from the evidence.
+byte-identical when built twice, take the figures of our runs from the evidence, and
+match the committed ``deck.pptx`` part for part.
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ from __future__ import annotations
 import re
 import shutil
 import sys
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -88,3 +90,23 @@ def test_notes_master_is_listed_in_the_presentation_part(fresh_deck):
     listed = prs.element.xpath("p:notesMasterIdLst/p:notesMasterId/@r:id")
     assert len(listed) == 1
     assert prs.part.rels[listed[0]].reltype == RT.NOTES_MASTER
+
+
+def _parts(path: Path) -> dict[str, bytes]:
+    with zipfile.ZipFile(path) as package:
+        return {name: package.read(name) for name in package.namelist()}
+
+
+def test_committed_deck_is_what_the_generator_builds(fresh_deck):
+    # deck.pptx must be the generator's output for the committed evidence. Every XML part
+    # (slide text and geometry, notes, chart data, theme, properties) has to match a fresh
+    # build; binary parts - the PNG crops and the charts' embedded workbooks - are only
+    # matched by name, because their compressed bytes depend on the zlib build in use.
+    committed, fresh = _parts(build_deck.OUT), _parts(fresh_deck)
+    assert sorted(committed) == sorted(fresh)
+    stale = [
+        name
+        for name in sorted(committed)
+        if name.endswith((".xml", ".rels")) and committed[name] != fresh[name]
+    ]
+    assert stale == [], "deck.pptx is stale: run `python course/build_deck.py` and commit it"

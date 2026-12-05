@@ -39,7 +39,9 @@ generators whose *outputs* are the committed, QA'd deliverables
 - `course/build_deck.py` — generates the committed `deck.pptx`; verified by
   running `qa_deck.py` on the produced artifact (the build itself fails on a
   QA finding) and exercised end to end by `course/tests/test_build_deck.py`
-  (a fresh build audits clean, has notes on every slide, rebuilds byte-identically)
+  (a fresh build audits clean, has notes on every slide, rebuilds byte-identically
+  and matches the committed `deck.pptx` part for part — rebuild and commit the deck
+  whenever the generator or the evidence changes)
 - `course/runners/*.py` — AmbieGen experiment drivers; require the upstream
   `AmbieGen-tool` clone which is intentionally not vendored
 - `lab/mutants/*.py` — mutation-testing demo drivers; the mutation scores
