@@ -26,4 +26,6 @@ jobs:
   quality:
     uses: Prekzursil/quality-zero-platform/.github/workflows/reusable-quality.yml@e7d78c3a645259d2963d9133fdc75792a888edb7
     with:
+      # run the Python lanes (ruff, basedpyright, coverage) on the latest release
+      python-version: "3.15"
       deps-severity-floor: any

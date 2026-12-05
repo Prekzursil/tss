@@ -12,8 +12,8 @@ and native CI:
 
 | Gate | What it enforces | Where |
 |---|---|---|
-| `tss-ci` | tests + **100% line AND branch coverage** on the measured scope, on ubuntu + windows, py3.10 + 3.12 | `.github/workflows/ci.yml` |
-| `quality` | ruff lint+format, basedpyright (standard), coverage re-asserted, opengrep SAST, gitleaks, osv-scanner — **zero tolerance** (`deps-severity-floor: any`) | `.github/workflows/quality.yml` |
+| `tss-ci` | tests + **100% line AND branch coverage** on the measured scope, on ubuntu + windows, py3.10, 3.12 + 3.15 | `.github/workflows/ci.yml` |
+| `quality` | on py3.15: ruff lint+format, basedpyright (standard), coverage re-asserted, opengrep SAST, gitleaks, osv-scanner — **zero tolerance** (`deps-severity-floor: any`) | `.github/workflows/quality.yml` |
 | `CodeQL` | code scanning, on push/PR/weekly | `.github/workflows/codeql.yml` |
 
 Run locally before pushing:
@@ -37,7 +37,11 @@ generators whose *outputs* are the committed, QA'd deliverables
 (see `pyproject.toml → [tool.coverage.run] omit`, with rationale):
 
 - `course/build_deck.py` — generates the committed `deck.pptx`; verified by
-  running `qa_deck.py` on the produced artifact
+  running `qa_deck.py` on the produced artifact (the build itself fails on a
+  QA finding) and exercised end to end by `course/tests/test_build_deck.py`
+  (a fresh build audits clean, has notes on every slide, rebuilds byte-identically
+  and matches the committed `deck.pptx` part for part — rebuild and commit the deck
+  whenever the generator or the evidence changes)
 - `course/runners/*.py` — AmbieGen experiment drivers; require the upstream
   `AmbieGen-tool` clone which is intentionally not vendored
 - `lab/mutants/*.py` — mutation-testing demo drivers; the mutation scores
