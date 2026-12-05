@@ -21,7 +21,7 @@ ran, and the results are identical to October's; only the timings differ.
   thing only: they write their output to a scratch folder instead of
   `AmbieGen-tool/` and `evidence/team/`, so the October evidence could not be
   overwritten. Matplotlib kept its font cache in that scratch folder too; it was
-  built once before the timed runs (3.7 s on the first import).
+  built once before the timed runs.
 
 ## Files
 

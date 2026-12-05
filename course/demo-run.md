@@ -1,7 +1,7 @@
 # AmbieGen — live demo runbook
 
-Everything below was executed and timed on this machine (Windows, Python 3.14.6)
-on 2026-10-16. Layout: work inside `tss/course/` (called `course-ambiegen` when
+Everything below, except the dated Python 3.15 note in §0, was executed and timed
+on this machine (Windows, Python 3.14.6) on 2026-10-16. Layout: work inside `tss/course/` (called `course-ambiegen` when
 the runs were recorded), which contains
 `AmbieGen-tool/` (the clone), `.venv/`, `runners/` (the two driver scripts) and
 `evidence/` (saved outputs).
@@ -49,7 +49,9 @@ zero failures; the stats/conv/tcs JSON files are byte-identical apart from line
 endings. Only the timings differ (85.5 s → 46.7 s, 5.9 s → 2.6 s), and they
 come from a different PC, so they say nothing about 3.15 itself. Logs, JSON and
 versions: `evidence\py315-check\`. The presentation's figures, and every timing
-and result below, are still the 3.14.6 runs of 2026-10-16.
+and result below, are still the 3.14.6 runs of 2026-10-16. To move the demo
+itself to 3.15, rebuild `.venv` with it on the demo laptop, re-run §1 and §2
+there and compare the output with `evidence\py315-check\`.
 
 ## 1. Demo A — built-in case study: robot maze + NSGA-II (~90 s)
 

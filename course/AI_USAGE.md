@@ -16,11 +16,13 @@ agent under team direction: the agent (ZCode CLI agent, powered by the GLM
 model, driving a local Python 3.14 toolchain) did the source verification,
 wrote and executed the runners, and generated the deck and documentation.
 For entries 1–5 no other AI tools (ChatGPT, Copilot, Gemini, …) were used; the
-later deck redesign (entry 6, 2026-12-05) was done with Claude (Anthropic) and
-is logged the same way. No AI tool was
+later work of entries 6–9 (2026-12-05) was done with Claude (Anthropic) and is
+logged the same way. No AI tool was
 used to *run experiments autonomously beyond the commands logged below* —
 every optimization run is the AmbieGen-tool's own NSGA-II implementation,
-executed with a fixed seed, with its raw output preserved under `evidence/`.
+executed with a fixed seed, with its raw output preserved under `evidence/`
+(for the Python 3.15 re-run of entry 9: its logs and JSON; its ten images are
+byte-identical to the October ones and were not kept).
 The team directed the work, chose the "Mountain Pass" scenario parameters,
 reviewed every artifact, and is responsible for its content.
 
@@ -120,7 +122,7 @@ reviewed every artifact, and is responsible for its content.
 
 | Field | Content |
 |---|---|
-| **Tool** | Claude Opus 5.5 (Anthropic) through Claude Code, on the owner's Windows PC (Windows 11 Pro, Intel Core i7-6700), 2026-12-05: CPython 3.15.2 (managed by uv), a fresh `python -m venv` with pip 26.3, a fresh clone of `swat-lab-optimization/AmbieGen-tool` at `30b452f` (unmodified, still the upstream HEAD), python-docx 1.2.0 for the Word file and Word 2021 only through the read-only export helper of entry 8. Unlike entries 6 and 8, this pass executed AmbieGen itself. |
+| **Tool** | Claude Opus 5.5 (Anthropic) through Claude Code, on the owner's Windows PC (Windows 11 Pro, Intel Core i7-6700), 2026-12-05: CPython 3.15.2 (managed by uv), a fresh `python -m venv` with pip 26.3, a fresh clone of `swat-lab-optimization/AmbieGen-tool` at `30b452f` (unmodified, still the upstream HEAD), python-docx 1.2.0 for the Word file and Word 2021 only through the read-only export helper of entry 8. Unlike entries 6–8, this pass executed AmbieGen itself. |
 | **Purpose** | Answer, with evidence, whether the live demo of the presentation (`demo-run.md` §1 and §2) runs on Python 3.15, and record the answer for the team, while the slides keep the October 3.14.6 figures. |
 | **Prompt** (paraphrased task given to the agent) | "Does the AmbieGen live demo of the TSS course presentation run on Python 3.15? Install the `demo-run.md` §0 dependency line into a 3.15 venv, run §1 and §2 exactly as written, compare the results with the October evidence and record the answer; do not change `evidence/builtin`, `evidence/team` or any slide." |
 | **Result** | **Yes.** The §0 line installed with exit code 0 in 92.3 s: `pymoo 0.6.0, shapely 2.2.0, pandas 3.1.2, numpy 2.5.5, scipy 1.18.1, matplotlib 3.11.2, descartes 1.1.0`, all of them wheels except pymoo 0.6.0, which has no wheel for 3.15 (cp37–cp310 only) and was built from `pymoo-0.6.0.tar.gz` as pure Python (`No module named 'Cython'` → `Plain Python installation succeeded.`), the same uncompiled pymoo the October logs show. Demo A and Demo B ran with exit code 0: `total wall time` 46.7 s and 2.6 s (October: 85.5 s and 5.9 s; search 44.108335 s and 1.823556 s against 68.831517 s and 3.371929 s), on a different PC, so the timings say nothing about 3.15 itself. With seed 42 every result equals the October runs: the 300 evaluations, the suite fitness (best 132.083261 and 4.648772), the novelty (0.436659 and 0.582946), the `cv_min` columns (52.99 → 17.92 and 2.357 → 1.351), the five test cases of each suite and zero failures; the stats, convergence and test-case JSON are byte-identical apart from line endings, the logs differ only in timestamps, dates and timings, and the ten PNG images are byte-identical (compared, not kept). |

@@ -11,8 +11,8 @@ Figures read with build_presentation.load_run, as the presentation reads them.
   cv_min   identical 52.98781 -> 17.91674 vs 52.98781 -> 17.91674
   tcs      identical 5 genomes
   failures revealed (suite fitness > 150): 0 vs 0
-  search_s differs   68.831517 s (Oct, 3.14.6) vs 44.108335 s (Dec, 3.15.2): -24.7 s (64 %)
-  wall_s   differs   85.5 s (Oct, 3.14.6) vs 46.7 s (Dec, 3.15.2): -38.8 s (55 %)
+  search_s differs   68.831517 s (Oct, 3.14.6) vs 44.108335 s (Dec, 3.15.2): -24.7 s (64 % of October)
+  wall_s   differs   85.5 s (Oct, 3.14.6) vs 46.7 s (Dec, 3.15.2): -38.8 s (55 % of October)
   bytes    identical 05-12-2026_stats_nsga2/05-12-2026-stats.json vs 16-10-2026_stats_nsga2/16-10-2026-stats.json (line endings normalised)
   bytes    identical 05-12-2026_stats_nsga2/05-12-2026-conv.json vs 16-10-2026_stats_nsga2/16-10-2026-conv.json (line endings normalised)
   bytes    identical 05-12-2026_tcs_nsga2/05-12-2026-tcs.json vs 16-10-2026_tcs_nsga2/16-10-2026-tcs.json (line endings normalised)
@@ -29,8 +29,8 @@ team_scenario_config.json: parsed identical
   cv_min   identical 2.3572556687 -> 1.351227891 vs 2.3572556687 -> 1.351227891
   tcs      identical 5 genomes
   failures revealed (suite fitness > 6): 0 vs 0
-  search_s differs   3.371929 s (Oct, 3.14.6) vs 1.823556 s (Dec, 3.15.2): -1.5 s (54 %)
-  wall_s   differs   5.9 s (Oct, 3.14.6) vs 2.6 s (Dec, 3.15.2): -3.3 s (44 %)
+  search_s differs   3.371929 s (Oct, 3.14.6) vs 1.823556 s (Dec, 3.15.2): -1.5 s (54 % of October)
+  wall_s   differs   5.9 s (Oct, 3.14.6) vs 2.6 s (Dec, 3.15.2): -3.3 s (44 % of October)
   bytes    identical 05-12-2026_team_stats_nsga2/05-12-2026-stats.json vs 16-10-2026_team_stats_nsga2/16-10-2026-stats.json (line endings normalised)
   bytes    identical 05-12-2026_team_stats_nsga2/05-12-2026-conv.json vs 16-10-2026_team_stats_nsga2/16-10-2026-conv.json (line endings normalised)
   bytes    identical 05-12-2026_team_tcs_nsga2/05-12-2026-tcs.json vs 16-10-2026_team_tcs_nsga2/16-10-2026-tcs.json (line endings normalised)

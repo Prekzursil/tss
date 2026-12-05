@@ -19,6 +19,9 @@ pymoo        PyPI has no cp315 wheel for pymoo 0.6.0 (its wheels are cp37-cp310 
              -> pure-Python pymoo, no compiled extensions (pymoo 0.6.0, is_compiled() = False); at run time it
              prints "Compiled modules for significant speedup can not be used!" as in the October logs.
 Others       every other package was a wheel from PyPI (cp315-cp315-win_amd64, or pure-Python py3).
+Run env      MPLCONFIGDIR and TMP/TEMP inside the scratch folder, PYTHONIOENCODING=utf-8:surrogateescape;
+             each runner's stdout+stderr redirected to run_log.txt
+             (.venv\Scripts\python.exe runners\<runner>.py > run_log.txt 2>&1)
 
 Installed distributions and wheel tags:
   about-time==4.2.1  [py3-none-any]
