@@ -24,7 +24,11 @@ PLACEHOLDER_MARKERS = ("todo", "lorem", "xxx", "[insert", "click to add")
 
 
 def _paragraph_est_height(p, w: float) -> float:
-    """Estimated rendered height (inches) of one text paragraph in a `w`-inch frame."""
+    """Estimated rendered height (inches) of one text paragraph in a `w`-inch frame.
+
+    A soft line break (``<a:br>``, read by python-pptx as a vertical tab) always starts a
+    new line, so the text between two breaks wraps on its own.
+    """
     txt = "".join(r.text for r in p.runs)
     if not txt:
         return 0.14
@@ -32,7 +36,8 @@ def _paragraph_est_height(p, w: float) -> float:
     font = next((r.font.name for r in p.runs if r.font.name), "Segoe UI")
     fac = WFAC.get(font, 0.5)
     cpl = max(int(w / (size * fac / 72)), 1) if w > 0 else 1
-    lines = max(math.ceil(len(txt) / cpl), txt.count("\n") + 1)
+    wrapped = sum(max(math.ceil(len(piece) / cpl), 1) for piece in p.text.split("\v"))
+    lines = max(wrapped, txt.count("\n") + 1)
     ls = p.line_spacing if isinstance(p.line_spacing, float) else 1.0
     est = lines * size * 1.22 * ls / 72
     if p.space_after:

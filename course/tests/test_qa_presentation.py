@@ -141,6 +141,17 @@ def test_paragraph_est_height_space_after_counts():
     assert with_space == pytest.approx(without_space + 12 / 72)
 
 
+def test_paragraph_est_height_soft_line_break_starts_a_new_line():
+    # "\v" becomes a soft line break (<a:br>): two short pieces take two lines, not one
+    prs = _blank()
+    box = prs.slides[0].shapes.add_textbox(Inches(1), Inches(1), Inches(4), Inches(1))
+    box.text_frame.text = "short\vshort"
+    broken = qa_presentation._paragraph_est_height(box.text_frame.paragraphs[0], 4.0)
+    box.text_frame.text = "short short"
+    joined = qa_presentation._paragraph_est_height(box.text_frame.paragraphs[0], 4.0)
+    assert broken == pytest.approx(2 * joined)
+
+
 def test_main_reads_argv_when_called_with_none(monkeypatch, tmp_path, capsys):
     p = tmp_path / "argv.pptx"
     prs = _blank()
