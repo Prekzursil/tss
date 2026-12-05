@@ -42,7 +42,7 @@ from pptx.enum.text import MSO_ANCHOR, MSO_AUTO_SIZE, PP_ALIGN
 from pptx.opc.constants import RELATIONSHIP_TYPE as RT
 from pptx.opc.oxml import serialize_part_xml
 from pptx.oxml import parse_xml
-from pptx.oxml.ns import qn
+from pptx.oxml.ns import nsdecls, qn
 from pptx.util import Inches, Pt
 
 HERE = Path(__file__).resolve().parent
@@ -878,8 +878,29 @@ class Deck:
             "</TitlesOfParts></Properties>"
         ).encode()
 
+    def _list_notes_master(self) -> None:
+        """Name the notes master in presentation.xml, as PowerPoint itself does.
+
+        python-pptx creates the notes-master part with the first notes slide but leaves
+        ``p:notesMasterIdLst`` out of the presentation part. PowerPoint opens such a deck;
+        stricter readers (Apple's previews among them) may not.
+        """
+        root = self.prs.element
+        if root.find(qn("p:notesMasterIdLst")) is not None:
+            return
+        masters = [rel for rel in self.prs.part.rels.values() if rel.reltype == RT.NOTES_MASTER]
+        check(len(masters) == 1, "expected exactly one notes master in the package")
+        listing = parse_xml(
+            f"<p:notesMasterIdLst {nsdecls('p', 'r')}>"
+            f'<p:notesMasterId r:id="{masters[0].rId}"/></p:notesMasterIdLst>'
+        )
+        root.insert_element_before(
+            listing, "p:handoutMasterIdLst", "p:sldIdLst", "p:sldSz", "p:notesSz"
+        )
+
     def save(self, path: Path) -> None:
         self._refresh_app_properties()
+        self._list_notes_master()
         ids = [str(item.id) for item in self.prs.element.sldIdLst.sldId_lst]
         body = ""
         for number, (name, first, last) in enumerate(SECTIONS, start=1):

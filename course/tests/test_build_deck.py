@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 from pptx import Presentation
+from pptx.opc.constants import RELATIONSHIP_TYPE as RT
 
 COURSE_ROOT = Path(__file__).resolve().parent.parent
 if str(COURSE_ROOT) not in sys.path:
@@ -78,3 +79,12 @@ def test_run_figures_in_titles_follow_the_evidence(tmp_path, monkeypatch):
     title = prs.slides[13].shapes.title
     assert title is not None
     assert title.text_frame.text == "Demo A — robot mazes in 91 seconds"
+
+
+def test_notes_master_is_listed_in_the_presentation_part(fresh_deck):
+    # python-pptx creates the notes master but does not name it in presentation.xml;
+    # the generator adds the list itself so that strict readers open the deck.
+    prs = Presentation(str(fresh_deck))
+    listed = prs.element.xpath("p:notesMasterIdLst/p:notesMasterId/@r:id")
+    assert len(listed) == 1
+    assert prs.part.rels[listed[0]].reltype == RT.NOTES_MASTER
