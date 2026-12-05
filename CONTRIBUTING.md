@@ -12,7 +12,7 @@ and native CI:
 
 | Gate | What it enforces | Where |
 |---|---|---|
-| `tss-ci` | tests + **100% line AND branch coverage** on the measured scope, on ubuntu + windows, py3.10, 3.12 + 3.15 | `.github/workflows/ci.yml` |
+| `tss-ci` | tests + **100% line AND branch coverage** on the measured scope, on ubuntu + windows, py3.15 | `.github/workflows/ci.yml` |
 | `quality` | on py3.15: ruff lint+format, basedpyright (standard), coverage re-asserted, opengrep SAST, gitleaks, osv-scanner — **zero tolerance** (`deps-severity-floor: any`) | `.github/workflows/quality.yml` |
 | `CodeQL` | code scanning, on push/PR/weekly | `.github/workflows/codeql.yml` |
 
