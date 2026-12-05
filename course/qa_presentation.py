@@ -1,10 +1,10 @@
-"""QA deck.pptx: estimated text overflow, shapes outside slide, leftover placeholders.
+"""QA for the course presentation: text overflow, shapes outside the slide, placeholders.
 
 Usage:
-    python qa_deck.py [path-to-deck.pptx]
+    python qa_presentation.py [path-to-pptx]
 
-Exit code is 0 when no issues are found, 1 otherwise (CI-friendly). The deck
-path defaults to ``deck.pptx`` next to this script.
+Exit code is 0 when no issues are found, 1 otherwise (CI-friendly). The path
+defaults to ``TSS_Course_Presentation.pptx`` next to this script.
 """
 
 from __future__ import annotations
@@ -75,8 +75,8 @@ def walk(shapes, sidx: int, issues: list[str]) -> None:
             )
 
 
-def audit_deck(path: str | Path) -> tuple[int, list[str]]:
-    """Audit the deck at `path`; return (slide_count, issues)."""
+def audit_presentation(path: str | Path) -> tuple[int, list[str]]:
+    """Audit the presentation at `path`; return (slide_count, issues)."""
     prs = Presentation(str(path))
     issues: list[str] = []
     for i, sl in enumerate(prs.slides, 1):
@@ -86,9 +86,11 @@ def audit_deck(path: str | Path) -> tuple[int, list[str]]:
 
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
-    path = Path(argv[0]) if argv else Path(__file__).resolve().parent / "deck.pptx"
-    slides, issues = audit_deck(path)
-    print(f"deck: {path.name} — slides: {slides}")
+    path = (
+        Path(argv[0]) if argv else Path(__file__).resolve().parent / "TSS_Course_Presentation.pptx"
+    )
+    slides, issues = audit_presentation(path)
+    print(f"presentation: {path.name} — slides: {slides}")
     if issues:
         print(f"{len(issues)} issue(s):")
         for it in issues:

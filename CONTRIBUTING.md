@@ -30,18 +30,19 @@ python -m ruff format --check .
 Measured at **100% line+branch** (enforced, not aspirational):
 
 - `lab/pricing.py` — the systematic-testing analysis target (212 tests)
-- `course/qa_deck.py` — the deck QA gate (18 tests on synthetic decks)
+- `course/qa_presentation.py` — the presentation QA gate (18 tests on synthetic files)
 
 Deliberately **outside** the measured scope — one-shot experiment/artifact
 generators whose *outputs* are the committed, QA'd deliverables
 (see `pyproject.toml → [tool.coverage.run] omit`, with rationale):
 
-- `course/build_deck.py` — generates the committed `deck.pptx`; verified by
-  running `qa_deck.py` on the produced artifact (the build itself fails on a
-  QA finding) and exercised end to end by `course/tests/test_build_deck.py`
-  (a fresh build audits clean, has notes on every slide, rebuilds byte-identically
-  and matches the committed `deck.pptx` part for part — rebuild and commit the deck
-  whenever the generator or the evidence changes)
+- `course/build_presentation.py` — generates the committed
+  `TSS_Course_Presentation.pptx`; verified by running `qa_presentation.py` on
+  the produced artifact (the build itself fails on a QA finding) and exercised
+  end to end by `course/tests/test_build_presentation.py` (a fresh build audits
+  clean, has notes on every slide, rebuilds byte-identically and matches the
+  committed file part for part — rebuild and commit the presentation whenever
+  the generator or the evidence changes)
 - `course/runners/*.py` — AmbieGen experiment drivers; require the upstream
   `AmbieGen-tool` clone which is intentionally not vendored
 - `lab/mutants/*.py` — mutation-testing demo drivers; the mutation scores
@@ -60,6 +61,19 @@ edits require re-baselining every lab document in the same PR.
 
 Never edit measured results or evidence files (`course/evidence/**`, results
 tables in the docs) without re-running the experiment that produced them.
+
+## The course documents
+
+`course/TSS_Course_Presentation.pptx` is generated: change
+`course/build_presentation.py`, run it and commit the script and the file
+together.
+
+`course/TSS_Course_Documentation.md` is the text of the team briefing; the
+`.docx` and `.pdf` beside it are copies of it. When the text changes, make the
+same change in the Word file, export the PDF from it again and commit all
+three. `course/tests/test_documentation.py` compares the run figures with
+`course/evidence/`, the file map with the folder and the Word copy with the
+text.
 
 ## Commits & PRs
 

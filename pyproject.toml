@@ -13,11 +13,14 @@ test = ["pytest>=9.2", "pytest-cov>=7.1", "hypothesis>=6.168.5"]
 # ── Coverage scope (strict-zero, honestly bounded) ─────────────────────────
 # Measured at 100% line+branch:
 #   lab/pricing.py     — the analysis target under systematic test (212 tests)
-#   course/qa_deck.py  — the deck QA gate (unit-tested on synthetic decks)
+#   course/qa_presentation.py  — the presentation QA gate (unit-tested on
+#                                synthetic presentations)
 # Deliberately NOT in the measured scope — one-shot experiment/artifact
 # generators whose *outputs* are the committed, QA'd deliverables:
-#   course/build_deck.py   — generates the committed deck.pptx (verified by
-#                            qa_deck.py on the artifact, not line-by-line)
+#   course/build_presentation.py — generates the committed
+#                            TSS_Course_Presentation.pptx (verified by
+#                            qa_presentation.py on the artifact, not
+#                            line-by-line)
 #   course/runners/*.py    — AmbieGen experiment drivers; require the
 #                            uncommitted upstream AmbieGen-tool clone
 #   lab/mutants/*.py       — mutation-testing demo drivers; the mutation
@@ -30,7 +33,7 @@ omit = [
   "lab/tests/*",
   "course/runners/*",
   "course/tests/*",
-  "course/build_deck.py",
+  "course/build_presentation.py",
 ]
 
 [tool.coverage.report]
@@ -57,10 +60,10 @@ select = ["E", "F", "W", "I", "UP", "B"]
 
 [tool.ruff.lint.per-file-ignores]
 # One-shot artifact generators whose OUTPUTS are the committed, QA'd
-# deliverables (deck.pptx / cfg.drawio+cfg.svg, each self-verified by its own
-# checker). Style-only rules are relaxed here; bug-catching rules (F, B905…)
-# remain fully active.
-"course/build_deck.py" = ["E501", "UP031", "E702", "B007"]
+# deliverables (TSS_Course_Presentation.pptx / cfg.drawio+cfg.svg, each
+# self-verified by its own checker). Style-only rules are relaxed here;
+# bug-catching rules (F, B905…) remain fully active.
+"course/build_presentation.py" = ["E501", "UP031", "E702", "B007"]
 "lab/docs/gen_cfg.py" = ["E501", "UP031", "E702", "B007"]
 # lab/pricing.py is the FROZEN analysis target: its import order and line
 # layout are referenced by SPEC.md, cfg-analysis.md and the mutant maps, so
@@ -83,6 +86,6 @@ exclude = [
   "course/AmbieGen-tool",
   "lab/mutants",
   "course/runners",
-  "course/build_deck.py",
+  "course/build_presentation.py",
 ]
 reportMissingImports = "warning"

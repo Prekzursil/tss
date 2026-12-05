@@ -1,18 +1,18 @@
-"""Build deck.pptx - Topic 4: AmbieGen (course presentation, two 10-minute parts).
+"""Build the course presentation - Topic 4: AmbieGen (two 10-minute parts).
 
-Run:  python build_deck.py        (writes deck.pptx next to this script)
+Run:  python build_presentation.py   (writes TSS_Course_Presentation.pptx next to this script)
 
 What the script guarantees:
 
 * every figure of our own runs - in titles, slide text and speaker notes - is read from
-  ``evidence/`` at build time (stats, convergence, scenario config, run logs), so the deck
-  cannot drift from the logged runs; figures quoted from the paper or from the tool's code
+  ``evidence/`` at build time (stats, convergence, scenario config, run logs), so the
+  presentation cannot drift from the logged runs; figures quoted from the paper or from the tool's code
   are constants with their source on the slide;
 * the vector drawings are re-derived from the same evidence and cross-checked - the maze
   walls come from the tc0 genome, the A* path must have exactly the logged fitness and may
   not touch a wall, the road trace must reproduce the logged lane deviation;
-* the build is audited with ``qa_deck.audit_deck`` before it replaces the deck, and fails on
-  a finding - a failed build leaves the existing ``deck.pptx`` untouched;
+* the build is audited with ``qa_presentation.audit_presentation`` before it replaces the
+  file, and fails on a finding - a failed build leaves the existing file untouched;
 * output bytes are stable across rebuilds with the same toolchain (fixed timestamps), so a
   rebuild leaves ``git status`` clean.
 
@@ -32,7 +32,7 @@ import re
 import zipfile
 from pathlib import Path
 
-import qa_deck
+import qa_presentation
 from PIL import Image
 from pptx import Presentation
 from pptx.chart.data import CategoryChartData
@@ -48,12 +48,12 @@ from pptx.util import Inches, Pt
 
 HERE = Path(__file__).resolve().parent
 EVIDENCE = HERE / "evidence"
-OUT = HERE / "deck.pptx"
+OUT = HERE / "TSS_Course_Presentation.pptx"
 
 # ---------------------------------------------------------------------------
 # geometry (inches) and type
 # ---------------------------------------------------------------------------
-W, H = 13.333, 7.5  # slide size - the same numbers qa_deck audits against
+W, H = 13.333, 7.5  # slide size - the same numbers qa_presentation audits against
 M = 0.6  # side margin
 CW = W - 2 * M  # content width
 TOP = 1.85  # first content line under the title
@@ -163,7 +163,7 @@ CAR_TC1 = [
 def check(condition: bool, message: str) -> None:
     """Abort the build when a figure would no longer match the evidence."""
     if not condition:
-        raise ValueError(f"build_deck: {message}")
+        raise ValueError(f"build_presentation: {message}")
 
 
 def read_json(path: Path):
@@ -173,7 +173,7 @@ def read_json(path: Path):
 def grab(pattern: str, text: str) -> str:
     match = re.search(pattern, text, flags=re.MULTILINE)
     if match is None:
-        raise ValueError(f"build_deck: pattern {pattern!r} not found in the run log")
+        raise ValueError(f"build_presentation: pattern {pattern!r} not found in the run log")
     return match.group(1)
 
 
@@ -375,7 +375,7 @@ def plain(sp):
     """Drop the theme style reference python-pptx attaches to new shapes.
 
     The reference carries a theme shadow that some renderers draw even when the shape says
-    "no effects"; fill and outline are always set explicitly in this deck instead.
+    "no effects"; fill and outline are always set explicitly in this presentation instead.
     """
     style = sp.element.find(qn("p:style"))
     if style is not None:
@@ -424,7 +424,7 @@ def shape_text(sp, text, *, size, color, bold=True, font=None, align=PP_ALIGN.CE
 
 
 def chip(shapes, x, y, text, *, fill, color, size=13.0, w=None, h=0.36, outline=None, name=None):
-    """Genome chip - the deck's motif: a small rounded cell with mono text. Returns its width."""
+    """Genome chip - the presentation's motif: a small rounded cell with mono text. Returns its width."""
     width = w if w is not None else len(text) * size * 0.55 / 72 + 0.24
     sp = rect(shapes, (x, y, width, h), fill, outline=outline, radius=0.07, name=name)
     shape_text(sp, text, size=size, color=color, bold=False, font=MONO)
@@ -635,7 +635,7 @@ def draw_road(
 # ---------------------------------------------------------------------------
 # presentation scaffolding: theme, layouts, frame, notes, sections
 # ---------------------------------------------------------------------------
-LAYOUTS = {  # python-pptx template layout -> the name it gets in this deck
+LAYOUTS = {  # python-pptx template layout -> the name it gets in this presentation
     "Title Slide": "Cover (dark)",
     "Section Header": "Section (dark)",
     "Title Only": "Content (light)",
@@ -775,7 +775,7 @@ def track(text_box, hundredths: int) -> None:
         props.set("spc", str(hundredths))
 
 
-class Deck:
+class Talk:
     """The presentation being built, plus the evidence its slides quote."""
 
     def __init__(self, ev: dict):
@@ -792,7 +792,7 @@ class Deck:
         )
         props.author = ", ".join(TEAM)
         props.keywords = "AmbieGen; search-based testing; NSGA-II; autonomous systems; Pymoo"
-        props.last_modified_by = "build_deck.py"
+        props.last_modified_by = "build_presentation.py"
         props.created = props.modified = STAMP
         props.revision = 2
         for rel in list(self.prs.part.rels.values()):  # template leftovers
@@ -883,7 +883,7 @@ class Deck:
         """Name the notes master in presentation.xml, as PowerPoint itself does.
 
         python-pptx creates the notes-master part with the first notes slide but leaves
-        ``p:notesMasterIdLst`` out of the presentation part. PowerPoint opens such a deck;
+        ``p:notesMasterIdLst`` out of the presentation part. PowerPoint opens such a file;
         stricter readers (Apple's previews among them) may not.
         """
         root = self.prs.element
@@ -1161,9 +1161,9 @@ def road_crop(window):
 # ---------------------------------------------------------------------------
 # slides - opening and part 1
 # ---------------------------------------------------------------------------
-def slide_01_cover(deck: Deck) -> None:
-    team = deck.ev["team"]
-    slide = deck.cover(
+def slide_01_cover(talk: Talk) -> None:
+    team = talk.ev["team"]
+    slide = talk.cover(
         "AmbieGen",
         "Search-based test generation for autonomous systems",
         [
@@ -1251,9 +1251,9 @@ def slide_01_cover(deck: Deck) -> None:
     )
 
 
-def slide_02_agenda(deck: Deck) -> None:
-    robot, team = deck.ev["robot"], deck.ev["team"]
-    slide = deck.content(
+def slide_02_agenda(talk: Talk) -> None:
+    robot, team = talk.ev["robot"], talk.ev["team"]
+    slide = talk.content(
         "20-MINUTE TALK · TWO PARTS",
         "From the testing problem to a live demo",
         [
@@ -1265,11 +1265,11 @@ def slide_02_agenda(deck: Deck) -> None:
                 f"about {team['wall_s']:.0f} seconds."
             ),
             (
-                "House rule for the whole deck: every number comes from the paper, from the tool's "
+                "House rule for the whole presentation: every number comes from the paper, from the tool's "
                 "source code with file and line, or from our own logged runs in the evidence folder."
             ),
         ],
-        source="Every claim in this deck is backed by an artifact: the paper, the tool's code "
+        source="Every claim in this presentation is backed by an artifact: the paper, the tool's code "
         "(file:line) or our logged runs in evidence/.",
     )
     shapes = slide.shapes
@@ -1359,9 +1359,9 @@ def slide_02_agenda(deck: Deck) -> None:
         )
 
 
-def slide_03_part_one(deck: Deck) -> None:
-    robot = deck.ev["robot"]
-    slide = deck.section(
+def slide_03_part_one(talk: Talk) -> None:
+    robot = talk.ev["robot"]
+    slide = talk.section(
         "01",
         "PART 1 · MINUTES 0–10",
         "How AmbieGen works",
@@ -1399,8 +1399,8 @@ def slide_03_part_one(deck: Deck) -> None:
     )
 
 
-def slide_04_problem(deck: Deck) -> None:
-    slide = deck.content(
+def slide_04_problem(talk: Talk) -> None:
+    slide = talk.content(
         "PART 1 · THE PROBLEM",
         "Failures hide in a huge scenario space",
         [
@@ -1487,10 +1487,10 @@ def slide_04_problem(deck: Deck) -> None:
     )
 
 
-def slide_05_idea(deck: Deck) -> None:
-    robot, team = deck.ev["robot"], deck.ev["team"]
+def slide_05_idea(talk: Talk) -> None:
+    robot, team = talk.ev["robot"], talk.ev["team"]
     evaluations = robot["evals"][-1]
-    slide = deck.content(
+    slide = talk.content(
         "PART 1 · THE IDEA",
         "Evolve scenarios against a cheap model",
         [
@@ -1599,8 +1599,8 @@ def slide_05_idea(deck: Deck) -> None:
         )
 
 
-def slide_06_framework(deck: Deck) -> None:
-    slide = deck.content(
+def slide_06_framework(talk: Talk) -> None:
+    slide = talk.content(
         "PART 1 · THE FRAMEWORK",
         "AmbieGen: a modular tool built on Pymoo",
         [
@@ -1727,8 +1727,8 @@ def slide_06_framework(deck: Deck) -> None:
         )
 
 
-def slide_07_representation(deck: Deck) -> None:
-    robot, team = deck.ev["robot"], deck.ev["team"]
+def slide_07_representation(talk: Talk) -> None:
+    robot, team = talk.ev["robot"], talk.ev["team"]
     maze, road = robot["tcs"][0], team["tcs"][0]
     lengths = sorted(len(tc) for tc in team["tcs"])
     marked = 10  # element whose wall is highlighted
@@ -1737,7 +1737,7 @@ def slide_07_representation(deck: Deck) -> None:
         "slide 7 notes: team test case 0 no longer opens right-left with an unused angle on "
         "segment 4",
     )
-    slide = deck.content(
+    slide = talk.content(
         "PART 1 · TEST REPRESENTATION",
         "A test case is a list of map elements",
         [
@@ -1924,9 +1924,9 @@ def slide_07_representation(deck: Deck) -> None:
     )
 
 
-def slide_08_algorithms(deck: Deck) -> None:
-    longest = deck.ev["robot"]["fitness"][0]  # best robot path, the example in the text
-    slide = deck.content(
+def slide_08_algorithms(talk: Talk) -> None:
+    longest = talk.ev["robot"]["fitness"][0]  # best robot path, the example in the text
+    slide = talk.content(
         "PART 1 · THE SEARCH",
         "Three algorithms, one Pymoo core",
         [
@@ -2061,10 +2061,10 @@ def slide_08_algorithms(deck: Deck) -> None:
     )
 
 
-def slide_09_fitness(deck: Deck) -> None:
-    robot, team = deck.ev["robot"], deck.ev["team"]
+def slide_09_fitness(talk: Talk) -> None:
+    robot, team = talk.ev["robot"], talk.ev["team"]
     bar = team["config"]
-    slide = deck.content(
+    slide = talk.content(
         "PART 1 · OBJECTIVE 1",
         "Fitness: how badly the model misbehaves",
         [
@@ -2239,12 +2239,12 @@ def slide_09_fitness(deck: Deck) -> None:
     )
 
 
-def slide_10_novelty(deck: Deck) -> None:
-    robot, team = deck.ev["robot"], deck.ev["team"]
+def slide_10_novelty(talk: Talk) -> None:
+    robot, team = talk.ev["robot"], talk.ev["team"]
     a, b = team["tcs"][0], team["tcs"][3]
     value, same = novelty(a, b)
     pairs = len(team["tcs"]) * (len(team["tcs"]) - 1) // 2
-    slide = deck.content(
+    slide = talk.content(
         "PART 1 · OBJECTIVE 2",
         "Novelty keeps the test suite diverse",
         [
@@ -2412,10 +2412,10 @@ def slide_10_novelty(deck: Deck) -> None:
     )
 
 
-def slide_11_operators(deck: Deck) -> None:
-    team = deck.ev["team"]
+def slide_11_operators(talk: Talk) -> None:
+    team = talk.ev["team"]
     ours = team["config"]["ga"]
-    slide = deck.content(
+    slide = talk.content(
         "PART 1 · OPERATORS AND OUTPUTS",
         "Operators, defaults and run outputs",
         [
@@ -2565,9 +2565,9 @@ PAPER_RESULTS = {  # average failures revealed, paper section 3 (30 runs, 2-hour
 }
 
 
-def slide_12_part_two(deck: Deck) -> None:
-    team = deck.ev["team"]
-    slide = deck.section(
+def slide_12_part_two(talk: Talk) -> None:
+    team = talk.ev["team"]
+    slide = talk.section(
         "02",
         "PART 2 · MINUTES 10–20",
         "AmbieGen at work",
@@ -2608,8 +2608,8 @@ def slide_12_part_two(deck: Deck) -> None:
     )
 
 
-def slide_13_paper_results(deck: Deck) -> None:
-    slide = deck.content(
+def slide_13_paper_results(talk: Talk) -> None:
+    slide = talk.content(
         "PART 2 · PAPER RESULTS",
         "Search finds more failures than random",
         [
@@ -2718,10 +2718,10 @@ def slide_13_paper_results(deck: Deck) -> None:
 
 
 def demo_slide(
-    deck: Deck, *, kicker, title, notes, source, run, tiles, chart, images, live
+    talk: Talk, *, kicker, title, notes, source, run, tiles, chart, images, live
 ) -> None:
     """Shared layout of the two live-demo slides: stat tiles, convergence chart, two images."""
-    slide = deck.content(kicker, title, notes, source=source)
+    slide = talk.content(kicker, title, notes, source=source)
     shapes = slide.shapes
     width = (CW - 3 * 0.25) / 4
     for i, (value, label, accent) in enumerate(tiles):
@@ -2746,8 +2746,8 @@ def demo_slide(
         x += image + 0.28
 
 
-def slide_14_demo_a(deck: Deck) -> None:
-    robot, budget = deck.ev["robot"], deck.ev["team"]["config"]["ga"]
+def slide_14_demo_a(talk: Talk) -> None:
+    robot, budget = talk.ev["robot"], talk.ev["team"]["config"]["ga"]
     fitness, cv = robot["fitness"], robot["cv_min"]
     robot["best_rounded"] = [round(value, 1) for value in robot["best"]]
     check(
@@ -2755,7 +2755,7 @@ def slide_14_demo_a(deck: Deck) -> None:
         "slide 14: the robot run does not match the recorded demo budget",
     )
     demo_slide(
-        deck,
+        talk,
         kicker="PART 2 · DEMO A · BUILT-IN CASE STUDY",
         title=f"Demo A — robot mazes in {robot['wall_s']:.0f} seconds",
         notes=[
@@ -2830,11 +2830,11 @@ def slide_14_demo_a(deck: Deck) -> None:
     )
 
 
-def slide_15_mountain_pass(deck: Deck) -> None:
-    config = deck.ev["team"]["config"]
+def slide_15_mountain_pass(talk: Talk) -> None:
+    config = talk.ev["team"]["config"]
     ours, shipped = config["vehicle_env"], config["vehicle_env_shipped_defaults"]
     bar, shipped_bar = config["failure_threshold"], config["failure_threshold_shipped_default"]
-    slide = deck.content(
+    slide = talk.content(
         "PART 2 · TEAM CASE STUDY",
         "Our scenario: “Mountain Pass”",
         [
@@ -2984,13 +2984,13 @@ def slide_15_mountain_pass(deck: Deck) -> None:
     )
 
 
-def slide_16_demo_b(deck: Deck) -> None:
-    team = deck.ev["team"]
+def slide_16_demo_b(talk: Talk) -> None:
+    team = talk.ev["team"]
     fitness, cv, bar = team["fitness"], team["cv_min"], team["config"]["failure_threshold"]
     team["best_rounded"] = [round(value, 2) for value in team["best"]]
     windows = ((32.0, 6.0, 140.0, 114.0), (8.0, 2.0, 116.0, 110.0))
     demo_slide(
-        deck,
+        talk,
         kicker="PART 2 · DEMO B · TEAM CASE STUDY",
         title=f"Mountain Pass: {fitness[0]:.2f} against a bar of {bar}",
         notes=[
@@ -3059,9 +3059,9 @@ def slide_16_demo_b(deck: Deck) -> None:
     )
 
 
-def slide_17_discussion(deck: Deck) -> None:
-    robot, team = deck.ev["robot"], deck.ev["team"]
-    slide = deck.content(
+def slide_17_discussion(talk: Talk) -> None:
+    robot, team = talk.ev["robot"], talk.ev["team"]
+    slide = talk.content(
         "PART 2 · DISCUSSION",
         "What we learned: strengths and limits",
         [
@@ -3144,9 +3144,9 @@ def slide_17_discussion(deck: Deck) -> None:
             y += 0.98
 
 
-def slide_18_takeaways(deck: Deck) -> None:
-    robot = deck.ev["robot"]
-    slide = deck.content(
+def slide_18_takeaways(talk: Talk) -> None:
+    robot = talk.ev["robot"]
+    slide = talk.content(
         "PART 2 · CONCLUSIONS",
         "Four takeaways",
         [
@@ -3244,11 +3244,11 @@ REFERENCES = (
 )
 
 
-def slide_19_references(deck: Deck) -> None:
-    seeds = {deck.ev[name]["seed"] for name in ("robot", "team")}
+def slide_19_references(talk: Talk) -> None:
+    seeds = {talk.ev[name]["seed"] for name in ("robot", "team")}
     check(len(seeds) == 1, "slide 19: the two logged runs no longer share one seed")
     seed = seeds.pop()
-    slide = deck.content(
+    slide = talk.content(
         "BOTH PARTS · BIBLIOGRAPHY",
         "References and AI usage",
         [
@@ -3274,7 +3274,7 @@ def slide_19_references(deck: Deck) -> None:
     y = TOP
     per_line = int(
         (lw - 0.55) / (12.5 * 0.5 / 72)
-    )  # characters per line, as qa_deck estimates them
+    )  # characters per line, as qa_presentation estimates them
     for tag, text in REFERENCES:
         height = math.ceil(len(text) / per_line) * 12.5 * 1.26 / 72 + 0.08
         add_text(shapes, (M, y, 0.5, 0.3), tag, size=13, bold=True, color=AMBER_DEEP, font=MONO)
@@ -3290,11 +3290,11 @@ def slide_19_references(deck: Deck) -> None:
         [
             [
                 ("ZCode agent (GLM model) ", {"bold": True, "color": INK}),
-                "— source research, runner scripts, first deck; October 2026.",
+                "— source research, runner scripts, first presentation; October 2026.",
             ],
             [
                 ("Claude (Anthropic) ", {"bold": True, "color": INK}),
-                "— deck redesign and re-check of every figure against the evidence; December 2026.",
+                "— presentation redesign and re-check of every figure against the evidence; December 2026.",
             ],
             [
                 ("Not AI-generated: ", {"bold": True, "color": INK}),
@@ -3312,13 +3312,13 @@ def slide_19_references(deck: Deck) -> None:
     )
 
 
-def slide_20_close(deck: Deck) -> None:
-    robot, team = deck.ev["robot"], deck.ev["team"]
+def slide_20_close(talk: Talk) -> None:
+    robot, team = talk.ev["robot"], talk.ev["team"]
     check(
         robot["evals"][-1] == team["evals"][-1],
         "slide 20 notes: the two runs no longer share one evaluation budget",
     )
-    slide = deck.content(
+    slide = talk.content(
         "PART 2 · LIVE DEMO",
         "See it run — the exact commands",
         [
@@ -3414,18 +3414,18 @@ SLIDES = (
 
 
 def build(path: Path = OUT) -> Path:
-    """Build the deck; it replaces ``path`` only after the repository's own QA gate passes."""
+    """Build the presentation; it replaces ``path`` only after the repository's own QA gate passes."""
     evidence = load_evidence()
     verify_geometry(evidence)
-    deck = Deck(evidence)
+    talk = Talk(evidence)
     for make in SLIDES:
-        make(deck)
+        make(talk)
     draft = path.with_name(f"{path.stem}.unaudited{path.suffix}")
     try:
-        deck.save(draft)
-        slides, issues = qa_deck.audit_deck(draft)
+        talk.save(draft)
+        slides, issues = qa_presentation.audit_presentation(draft)
         check(slides == len(SLIDES), f"expected {len(SLIDES)} slides, the file has {slides}")
-        check(not issues, "qa_deck found issues:\n  " + "\n  ".join(issues))
+        check(not issues, "qa_presentation found issues:\n  " + "\n  ".join(issues))
         draft.replace(path)
     finally:
         draft.unlink(missing_ok=True)
@@ -3433,4 +3433,4 @@ def build(path: Path = OUT) -> Path:
 
 
 if __name__ == "__main__":
-    print(f"built {build().name}: {len(SLIDES)} slides, qa_deck clean")
+    print(f"built {build().name}: {len(SLIDES)} slides, qa_presentation clean")

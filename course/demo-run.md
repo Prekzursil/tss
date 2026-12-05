@@ -1,14 +1,15 @@
 # AmbieGen — live demo runbook
 
 Everything below was executed and timed on this machine (Windows, Python 3.14.6)
-on 2026-10-16. Layout: work inside `tss/course-ambiegen/`, which contains
+on 2026-10-16. Layout: work inside `tss/course/` (called `course-ambiegen` when
+the runs were recorded), which contains
 `AmbieGen-tool/` (the clone), `.venv/`, `runners/` (the two driver scripts) and
 `evidence/` (saved outputs).
 
 ## 0. Clean clone + environment (one-time, ~2 min)
 
 ```bat
-cd tss\course-ambiegen
+cd tss\course
 git clone https://github.com/swat-lab-optimization/AmbieGen-tool AmbieGen-tool
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install pymoo==0.6.0 shapely pandas numpy scipy matplotlib descartes
@@ -37,7 +38,7 @@ re-run §1 and §2 and compare the new stats files with `evidence\`.
 ## 1. Demo A — built-in case study: robot maze + NSGA-II (~90 s)
 
 ```bat
-cd tss\course-ambiegen
+cd tss\course
 .venv\Scripts\python.exe runners\run_builtin_robot.py
 ```
 
@@ -61,7 +62,7 @@ cd tss\course-ambiegen
 ## 2. Demo B — TEAM case study: "Mountain Pass" for the LKAS vehicle (~10 s)
 
 ```bat
-cd tss\course-ambiegen
+cd tss\course
 .venv\Scripts\python.exe runners\run_team_vehicle.py
 ```
 
