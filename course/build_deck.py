@@ -3237,7 +3237,7 @@ REFERENCES = (
     ),
     (
         "[5]",
-        "Blank J., Deb K. pymoo: Multi-objective optimization in Python. IEEE Access 8 (2020) 89497–89509. · Deb K., "
+        "Blank J., Deb K. pymoo: Multi-objective optimization in Python. IEEE Access 8 (2020) 89497–89509; Deb K., "
         "Pratap A., Agarwal S., Meyarivan T. A fast and elitist multiobjective genetic algorithm: NSGA-II. IEEE "
         "Trans. Evolutionary Computation 6(2) (2002) 182–197.",
     ),
