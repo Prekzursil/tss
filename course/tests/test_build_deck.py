@@ -2,12 +2,14 @@
 
 ``build_deck.py`` sits outside the measured coverage scope (it is a one-shot artifact
 generator), so it is exercised end to end instead: a fresh build has to audit clean with
-the repository's own QA gate, carry a title and speaker notes on every slide, and come
-out byte-identical when built twice.
+the repository's own QA gate, carry a title and speaker notes on every slide, come out
+byte-identical when built twice, and take the figures of our runs from the evidence.
 """
 
 from __future__ import annotations
 
+import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -58,3 +60,21 @@ def test_cover_names_the_team_and_no_slide_assigns_a_presenter(fresh_deck):
     for number, slide in enumerate(prs.slides, start=1):
         text = (slide.element.xml + slide.notes_slide.element.xml).lower()
         assert "presenter" not in text, f"slide {number}: presenter label"
+
+
+def test_run_figures_in_titles_follow_the_evidence(tmp_path, monkeypatch):
+    # Titles and notes quote the logged runs. Feed the build a copy of the evidence whose
+    # robot run took longer: the slide title must change without touching the generator.
+    evidence = tmp_path / "evidence"
+    shutil.copytree(build_deck.EVIDENCE, evidence)
+    log = evidence / "builtin" / "run_log.txt"
+    slower, hits = re.subn(
+        r"total wall time: [\d.]+s", "total wall time: 91.2s", log.read_text(encoding="utf-8")
+    )
+    assert hits == 1
+    log.write_text(slower, encoding="utf-8")
+    monkeypatch.setattr(build_deck, "EVIDENCE", evidence)
+    prs = Presentation(str(build_deck.build(tmp_path / "deck.pptx")))
+    title = prs.slides[13].shapes.title
+    assert title is not None
+    assert title.text_frame.text == "Demo A — robot mazes in 91 seconds"

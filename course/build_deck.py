@@ -4,8 +4,10 @@ Run:  python build_deck.py        (writes deck.pptx next to this script)
 
 What the script guarantees:
 
-* every number on a slide is read from ``evidence/`` at build time (stats, convergence,
-  scenario config, run logs), so the deck cannot drift from the logged runs;
+* every figure of our own runs - in titles, slide text and speaker notes - is read from
+  ``evidence/`` at build time (stats, convergence, scenario config, run logs), so the deck
+  cannot drift from the logged runs; figures quoted from the paper or from the tool's code
+  are constants with their source on the slide;
 * the vector drawings are re-derived from the same evidence and cross-checked - the maze
   walls come from the tc0 genome, the A* path must have exactly the logged fitness and may
   not touch a wall, the road trace must reproduce the logged lane deviation;
@@ -190,6 +192,7 @@ def load_run(folder: Path, tag: str) -> dict:
         "tcs": [tcs[key] for key in sorted(tcs, key=int)],
         "cv_min": [float(value) for value in cv_rows],
         "wall_s": float(grab(r"total wall time: ([\d.]+)s", log)),
+        "seed": int(grab(r"Using random seed: (\d+)", log)),
         "search_s": float(grab(r"Execution time, ([\d.]+) sec", log)),
         "images": folder / f"16-10-2026_{tag}tc_images_nsga2" / "run0",
     }
@@ -1236,7 +1239,8 @@ def slide_02_agenda(deck: Deck) -> None:
             (
                 "Part 1 is theory: the problem, the idea, how a test is encoded, how it is scored and "
                 "how the search works. Part 2 is practice: the paper's numbers, then two live runs - "
-                "demo A at minute 11 takes about 86 seconds, demo B at minute 15 about 6 seconds."
+                f"demo A at minute 11 takes about {robot['wall_s']:.0f} seconds, demo B at minute 15 "
+                f"about {team['wall_s']:.0f} seconds."
             ),
             (
                 "House rule for the whole deck: every number comes from the paper, from the tool's "
@@ -1706,6 +1710,11 @@ def slide_07_representation(deck: Deck) -> None:
     maze, road = robot["tcs"][0], team["tcs"][0]
     lengths = sorted(len(tc) for tc in team["tcs"])
     marked = 10  # element whose wall is highlighted
+    check(
+        [segment[0] for segment in road[:2]] == [1, 2] and road[3][0] == 0 and road[3][2] > 0,
+        "slide 7 notes: team test case 0 no longer opens right-left with an unused angle on "
+        "segment 4",
+    )
     slide = deck.content(
         "PART 1 · TEST REPRESENTATION",
         "A test case is a list of map elements",
@@ -1723,8 +1732,9 @@ def slide_07_representation(deck: Deck) -> None:
             ),
             (
                 "Vehicle: an element is [type, length, angle]. Type 0 is a straight, 1 a right turn, "
-                "2 a left turn. Our test case 0 opens with a 75 degree right and a 76 degree left turn. "
-                "A straight ignores its angle field, which is why segment 4 still carries a 76."
+                f"2 a left turn. Our test case 0 opens with a {road[0][2]} degree right and a "
+                f"{road[1][2]} degree left turn. A straight ignores its angle field, which is why "
+                f"segment 4 still carries a {road[3][2]}."
             ),
             (
                 f"Vehicle genomes vary in length - {lengths[0]} to {lengths[-1]} segments in our suite - "
@@ -1893,6 +1903,7 @@ def slide_07_representation(deck: Deck) -> None:
 
 
 def slide_08_algorithms(deck: Deck) -> None:
+    longest = deck.ev["robot"]["fitness"][0]  # best robot path, the example in the text
     slide = deck.content(
         "PART 1 · THE SEARCH",
         "Three algorithms, one Pymoo core",
@@ -1904,7 +1915,8 @@ def slide_08_algorithms(deck: Deck) -> None:
             ),
             (
                 "One implementation detail matters when you read the logs: Pymoo minimises, so the "
-                "tool stores both objectives negated. A fitness of minus 132 means a path of length 132."
+                "tool stores both objectives negated. "
+                f"A fitness of minus {longest:.0f} means a path of length {longest:.0f}."
             ),
             (
                 "The command at the bottom is the real interface. Note the flag: the README example "
@@ -2020,7 +2032,8 @@ def slide_08_algorithms(deck: Deck) -> None:
     add_text(
         shapes,
         (M, y + 1.55, CW, 0.32),
-        "Pymoo minimises, so both objectives are stored negated: a logged fitness of −132 is a path of length 132.",
+        "Pymoo minimises, so both objectives are stored negated: "
+        f"a logged fitness of −{longest:.0f} is a path of length {longest:.0f}.",
         size=14.5,
         color=MUTED,
     )
@@ -2400,8 +2413,9 @@ def slide_11_operators(deck: Deck) -> None:
             ),
             (
                 "Shipped defaults are 100 individuals for 100 generations; the paper's example "
-                "configuration is 150 by 200 with a suite of 30. Our live demos use 20 by 15 and a suite "
-                "of 5, so they finish in seconds."
+                "configuration is 150 by 200 with a suite of 30. Our live demos use "
+                f"{ours['pop_size']} by {ours['n_gen']} and a suite of {ours['test_suite_size']}, "
+                "so they finish in seconds."
             ),
             (
                 "Every run writes three JSON files and one image per test case - exactly the files "
@@ -2714,14 +2728,19 @@ def slide_14_demo_a(deck: Deck) -> None:
     robot, budget = deck.ev["robot"], deck.ev["team"]["config"]["ga"]
     fitness, cv = robot["fitness"], robot["cv_min"]
     robot["best_rounded"] = [round(value, 1) for value in robot["best"]]
+    check(
+        robot["evals"][-1] == budget["pop_size"] * budget["n_gen"],
+        "slide 14: the robot run does not match the recorded demo budget",
+    )
     demo_slide(
         deck,
         kicker="PART 2 · DEMO A · BUILT-IN CASE STUDY",
-        title="Demo A — robot mazes in 86 seconds",
+        title=f"Demo A — robot mazes in {robot['wall_s']:.0f} seconds",
         notes=[
             (
                 "[10:45, launch at 11:00] Demo A is the tool's own robot problem, "
-                "unmodified, with a bounded budget: NSGA-II, population 20, 15 generations, seed 42."
+                f"unmodified, with a bounded budget: NSGA-II, population {budget['pop_size']}, "
+                f"{budget['n_gen']} generations, seed {robot['seed']}."
             ),
             (
                 "LAUNCH NOW: .venv\\Scripts\\python.exe runners\\run_builtin_robot.py - it takes about "
@@ -2751,14 +2770,14 @@ def slide_14_demo_a(deck: Deck) -> None:
         "16-10-2026_tc_images_nsga2/run0/0.png and 4.png.",
         run=robot,
         tiles=(
-            (f"{robot['wall_s']:.1f} s", "wall clock · seed 42", False),
+            (f"{robot['wall_s']:.1f} s", f"wall clock · seed {robot['seed']}", False),
             (
                 str(robot["evals"][-1]),
                 f"evaluations ({budget['pop_size']} × {budget['n_gen']})",
                 False,
             ),
             (f"{fitness[0]:.1f}", f"best A* path · bar {ROBOT_BAR}", True),
-            (f"{robot['novelty']:.3f}", "suite novelty (5 tests)", False),
+            (f"{robot['novelty']:.3f}", f"suite novelty ({len(fitness)} tests)", False),
         ),
         chart={
             "heading": "Best path length per generation",
@@ -2951,7 +2970,7 @@ def slide_16_demo_b(deck: Deck) -> None:
     demo_slide(
         deck,
         kicker="PART 2 · DEMO B · TEAM CASE STUDY",
-        title="Mountain Pass: 4.65 against a bar of 6",
+        title=f"Mountain Pass: {fitness[0]:.2f} against a bar of {bar}",
         notes=[
             (
                 "[15:00] LAUNCH NOW: .venv\\Scripts\\python.exe runners\\run_team_vehicle.py "
@@ -2983,10 +3002,10 @@ def slide_16_demo_b(deck: Deck) -> None:
         "16-10-2026_team_tc_images_nsga2/run0/0.png and 1.png.",
         run=team,
         tiles=(
-            (f"{team['wall_s']:.1f} s", "wall clock · 300 evaluations", False),
+            (f"{team['wall_s']:.1f} s", f"wall clock · {team['evals'][-1]} evaluations", False),
             (f"{fitness[0]:.3f}", f"best lane deviation · bar {bar}", True),
-            (f"{cv[0]:.2f} → {cv[-1]:.2f}", "cv_min over 15 generations", False),
-            (f"{team['novelty']:.3f}", "suite novelty (5 tests)", False),
+            (f"{cv[0]:.2f} → {cv[-1]:.2f}", f"cv_min over {len(cv)} generations", False),
+            (f"{team['novelty']:.3f}", f"suite novelty ({len(fitness)} tests)", False),
         ),
         chart={
             "heading": "Best lane deviation per generation",
@@ -3104,6 +3123,7 @@ def slide_17_discussion(deck: Deck) -> None:
 
 
 def slide_18_takeaways(deck: Deck) -> None:
+    robot = deck.ev["robot"]
     slide = deck.content(
         "PART 2 · CONCLUSIONS",
         "Four takeaways",
@@ -3117,7 +3137,8 @@ def slide_18_takeaways(deck: Deck) -> None:
             ),
             (
                 "If we had more time we would run the full default budget - about 45 to 50 minutes, "
-                "estimated from our measured 85.5 seconds, not measured - build a genuinely new system "
+                f"estimated from our measured {robot['wall_s']:.1f} seconds, not measured - build a "
+                "genuinely new system "
                 "under test with the four-class recipe, and compare NSGA-II against random search with "
                 "the tool's compare.py."
             ),
@@ -3202,6 +3223,9 @@ REFERENCES = (
 
 
 def slide_19_references(deck: Deck) -> None:
+    seeds = {deck.ev[name]["seed"] for name in ("robot", "team")}
+    check(len(seeds) == 1, "slide 19: the two logged runs no longer share one seed")
+    seed = seeds.pop()
     slide = deck.content(
         "BOTH PARTS · BIBLIOGRAPHY",
         "References and AI usage",
@@ -3216,7 +3240,7 @@ def slide_19_references(deck: Deck) -> None:
                 "AI usage, as the course requires: the work was done with AI coding agents under our "
                 "direction, and every use is logged in AI_USAGE.md with tool, purpose, prompt, result, "
                 "our edits and how it was validated. What is not AI-generated: the results - they are "
-                "NSGA-II runs of the unmodified tool with seed 42 - and the design of the scenario."
+                f"NSGA-II runs of the unmodified tool with seed {seed} - and the design of the scenario."
             ),
             "Be ready to open AI_USAGE.md and evidence/ if asked for a receipt.",
         ],
@@ -3252,7 +3276,7 @@ def slide_19_references(deck: Deck) -> None:
             ],
             [
                 ("Not AI-generated: ", {"bold": True, "color": INK}),
-                "the results (NSGA-II runs of the unmodified tool, seed 42) and the scenario design.",
+                f"the results (NSGA-II runs of the unmodified tool, seed {seed}) and the scenario design.",
             ],
             [
                 ("Logged in AI_USAGE.md ", {"bold": True, "color": AMBER_DEEP}),
@@ -3268,6 +3292,10 @@ def slide_19_references(deck: Deck) -> None:
 
 def slide_20_close(deck: Deck) -> None:
     robot, team = deck.ev["robot"], deck.ev["team"]
+    check(
+        robot["evals"][-1] == team["evals"][-1],
+        "slide 20 notes: the two runs no longer share one evaluation budget",
+    )
     slide = deck.content(
         "PART 2 · LIVE DEMO",
         "See it run — the exact commands",
@@ -3280,8 +3308,9 @@ def slide_20_close(deck: Deck) -> None:
             "Thank you - questions? Buffer until minute 20.",
             (
                 "Likely questions. Why not the full simulator? It is not shipped - the BeamNG pipeline "
-                "is commented out in the open-source tool. Why did no test cross the bar? Budget: 300 "
-                "evaluations instead of the default 10,000. Is the team study a new system? No - a new "
+                "is commented out in the open-source tool. Why did no test cross the bar? Budget: "
+                f"{robot['evals'][-1]} evaluations instead of the default 10,000. Is the team study "
+                "a new system? No - a new "
                 "scenario; the scope is stated on slide 15."
             ),
         ],
