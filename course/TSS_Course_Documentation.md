@@ -108,7 +108,7 @@ Both runs were made on 16 October 2026 on the demo laptop (Windows, Python 3.14.
 
 | Item | Status |
 |---|---|
-| Open the presentation in PowerPoint on the demo laptop | Not done. It was checked only with LibreOffice and substitute fonts; the real fonts are Segoe UI and Consolas. |
+| Open the presentation in PowerPoint on the demo laptop | Not done on the demo laptop. On 5 December 2026 it was checked in PowerPoint 2021 with the real Segoe UI and Consolas (`AI_USAGE.md`, entry 8). |
 | Decide who presents Part 1 and Part 2; rehearse with a timer | Not decided. The slides name no presenter. |
 | Runs on Python 3.15 | Not done. The evidence is from Python 3.14.6; on 3.15 only the installation was tried. Keep the demo environment as it is unless you re-run and record again. |
 

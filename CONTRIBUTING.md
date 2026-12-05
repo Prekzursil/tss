@@ -30,7 +30,7 @@ python -m ruff format --check .
 Measured at **100% line+branch** (enforced, not aspirational):
 
 - `lab/pricing.py` — the systematic-testing analysis target (212 tests)
-- `course/qa_presentation.py` — the presentation QA gate (18 tests on synthetic files)
+- `course/qa_presentation.py` — the presentation QA gate (19 tests on synthetic files)
 
 Deliberately **outside** the measured scope — one-shot experiment/artifact
 generators whose *outputs* are the committed, QA'd deliverables

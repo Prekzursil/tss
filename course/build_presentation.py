@@ -36,7 +36,15 @@ import qa_presentation
 from PIL import Image
 from pptx import Presentation
 from pptx.chart.data import CategoryChartData
-from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION, XL_LEGEND_POSITION, XL_MARKER_STYLE
+from pptx.dml.color import RGBColor
+from pptx.dml.fill import FillFormat
+from pptx.enum.chart import (
+    XL_CHART_TYPE,
+    XL_LABEL_POSITION,
+    XL_LEGEND_POSITION,
+    XL_MARKER_STYLE,
+    XL_TICK_LABEL_POSITION,
+)
 from pptx.enum.dml import MSO_LINE_DASH_STYLE, MSO_THEME_COLOR
 from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE, PP_PLACEHOLDER
 from pptx.enum.text import MSO_ANCHOR, MSO_AUTO_SIZE, PP_ALIGN
@@ -61,6 +69,9 @@ BOTTOM = 6.72  # last content line above the source footer
 GAP = 0.3  # gap between content blocks
 SANS = "Segoe UI"  # theme font (headings + body); runs inherit it
 MONO = "Consolas"  # genomes, commands, file names
+NBSP = "\u00a0"  # no-break space: keeps a number with its unit, a date or a reference together
+BREAK = "\v"  # soft line break inside a paragraph (<a:br>), for a balanced break PowerPoint keeps
+CV_MIN = ("cv_min", {"font": MONO})  # the run log's column name: set as code wherever it appears
 TITLE_CHARS = 44  # longest title that still fits one line at 36 pt
 TEAM = ("Andrei Mihai VISALON", "Antonio LIPAN")  # the two team members, named on the cover
 
@@ -327,8 +338,10 @@ def add_text(
     """Text box at box = (x, y, w, h).
 
     `paras` is a string or a list of paragraphs; a paragraph is a string or a list of runs;
-    a run is a string or a (text, overrides) pair with size / color / bold / italic / font.
-    `bullet` is a colour role: every paragraph then gets a real (list) bullet.
+    a run is a string or a (text, overrides) pair with size / color / bold / italic / font,
+    or rgb (a hex colour, for a key that must match an evidence image). A BREAK inside a
+    run's text becomes a soft line break. `bullet` is a colour role: every paragraph then
+    gets a real (list) bullet.
     """
     tb = shapes.add_textbox(*box_emu(box))
     if name:
@@ -348,14 +361,20 @@ def add_text(
         for item in [para] if isinstance(para, str) else para:
             text, overrides = (item, {}) if isinstance(item, str) else item
             style = {**base, **overrides}
-            run = p.add_run()
-            run.text = text
-            run.font.size = Pt(style["size"])
-            run.font.bold = style["bold"]
-            run.font.italic = style["italic"]
-            if style["font"]:
-                run.font.name = style["font"]
-            paint(run.font.color, style["color"])
+            for k, piece in enumerate(text.split(BREAK)):
+                if k:
+                    line_break(p, style["size"], style["bold"])
+                run = p.add_run()
+                run.text = piece
+                run.font.size = Pt(style["size"])
+                run.font.bold = style["bold"]
+                run.font.italic = style["italic"]
+                if style["font"]:
+                    run.font.name = style["font"]
+                if "rgb" in style:
+                    run.font.color.rgb = RGBColor.from_string(style["rgb"])
+                else:
+                    paint(run.font.color, style["color"])
     if bullet is not None:
         indent = Inches(0.26)
         for p_elm in tb.element.txBody.p_lst:
@@ -369,6 +388,13 @@ def add_text(
             ):
                 ppr.append(parse_xml(xml))
     return tb
+
+
+def line_break(paragraph, size: float, bold: bool) -> None:
+    """Soft line break (<a:br>) sized like the text around it, so the line keeps its height."""
+    props = paragraph._p.add_br().get_or_add_rPr()
+    props.set("sz", str(round(size * 100)))
+    props.set("b", str(int(bold)))
 
 
 def plain(sp):
@@ -1002,6 +1028,7 @@ def axis_text(axis, *, size=12.0, color=MUTED, title=None):
         axis.has_title = True
         axis.axis_title.text_frame.text = title
         font = axis.axis_title.text_frame.paragraphs[0].runs[0].font
+        font.name = SANS  # a chart title run without a typeface is drawn in Arial
         font.size = Pt(12)
         font.bold = False
         paint(font.color, MUTED)
@@ -1044,15 +1071,35 @@ def bar_chart(slide, box, categories, values, fills, top, alt):
     axis_text(chart.category_axis, size=14, color=INK)
     chart.category_axis.has_major_gridlines = False
     paint(chart.category_axis.format.line.color, HAIR)
-    axis_text(value_axis(chart, 0, top, top / 4, "0"))
+    axis = value_axis(chart, 0, top, top / 4, "0")
+    # every column carries its value, so no gridline runs through the labels and no scale is shown
+    axis.has_major_gridlines = False
+    axis.tick_label_position = XL_TICK_LABEL_POSITION.NONE
     alt_text(frame, alt)
     return chart
 
 
 def convergence_chart(
-    slide, box, best, bar, *, low, high, step, number_format, axis_format, best_name, bar_name, alt
+    slide,
+    box,
+    best,
+    bar,
+    *,
+    low,
+    high,
+    step,
+    number_format,
+    axis_format,
+    best_name,
+    bar_name,
+    alt,
+    end_label_fill=False,
 ):
-    """Native line chart: best-so-far fitness per generation against the failure bar."""
+    """Native line chart: best-so-far fitness per generation against the failure bar.
+
+    Choose `step` so no gridline runs through the label of the last point; where no step
+    does, `end_label_fill` puts the label on a paper-coloured box that hides the gridline.
+    """
     data = CategoryChartData(number_format=number_format)
     data.categories = [str(generation) for generation in range(1, len(best) + 1)]
     data.add_series(best_name, best)
@@ -1080,6 +1127,14 @@ def convergence_chart(
     last.font.size = Pt(14)
     last.font.bold = True
     paint(last.font.color, INK)
+    if end_label_fill:
+        label = last._get_or_add_dLbl()
+        fill = FillFormat.from_fill_parent(label.get_or_add_spPr())
+        fill.solid()
+        paint(fill.fore_color, PAPER)
+        body = label.get_or_add_txPr().find(qn("a:bodyPr"))
+        for inset in ("lIns", "tIns", "rIns", "bIns"):  # the box hugs the text, so it hides
+            body.set(inset, "0")  # the gridline behind the digits and no other
     bar_series.smooth = False
     paint(bar_series.format.line.color, RED)
     bar_series.format.line.width = Pt(2.25)
@@ -1143,8 +1198,14 @@ def evidence_image(slide, box, path: Path, crop, alt, *, zoom=1):
 
 
 def robot_crop():
-    """Pixel box of the plot area in the tool's 1200 x 1200 robot images."""
-    return (146, 137, 1084, 1075)
+    """Pixel box of the plot area in the tool's 1200 x 1200 robot images.
+
+    The axes are 1 px lines at x 150 and 1080 and at y 144 and 1068, each with a light
+    anti-aliased pixel on either side. The box is the largest square inside them, centred
+    across, so neither the axes nor the tick marks outside them show: the picture's frame
+    is the only border.
+    """
+    return (155, 146, 1076, 1067)
 
 
 def road_crop(window):
@@ -1234,7 +1295,7 @@ def slide_01_cover(talk: Talk) -> None:
     wx, wy = at(CAR_TC0[CAR_TC0_WORST])
     add_text(
         shapes,
-        (wx - 1.75, wy - 0.17, 1.55, 0.34),
+        (wx - 1.88, wy - 0.17, 1.55, 0.34),  # right edge clear of the road band's diagonal edge
         f"{team['fitness'][0]:.2f}",
         size=18,
         bold=True,
@@ -1269,7 +1330,7 @@ def slide_02_agenda(talk: Talk) -> None:
                 "source code with file and line, or from our own logged runs in the evidence folder."
             ),
         ],
-        source="Every claim in this presentation is backed by an artifact: the paper, the tool's code "
+        source="Every claim in this presentation is backed by an artifact: the paper, the tool’s code "
         "(file:line) or our logged runs in evidence/.",
     )
     shapes = slide.shapes
@@ -1280,8 +1341,9 @@ def slide_02_agenda(talk: Talk) -> None:
         (10, 17.5, INK, PAPER, "Part 2 · AmbieGen at work"),
         (17.5, 20, HAIR, INK, "Q&A"),
     ):
+        gap = 0.05 if end < 20 else 0.0  # the last segment ends on the content edge, like the cards
         bar = rect(
-            shapes, (M + start * minute, y, (end - start) * minute - 0.05, h), fill, radius=0.08
+            shapes, (M + start * minute, y, (end - start) * minute - gap, h), fill, radius=0.08
         )
         shape_text(bar, text, size=14, color=color)
     for clock, letter, seconds in ((11, "A", robot["wall_s"]), (15, "B", team["wall_s"])):
@@ -1365,7 +1427,7 @@ def slide_03_part_one(talk: Talk) -> None:
         "01",
         "PART 1 · MINUTES 0–10",
         "How AmbieGen works",
-        "The problem, the framework and the method behind the search",
+        f"The problem, the framework{BREAK}and the method behind the search",
         [
             (
                 "[1:20] Part 1, about ten minutes: why testing autonomous systems is "
@@ -1477,7 +1539,7 @@ def slide_04_problem(talk: Talk) -> None:
         shapes,
         (M, 5.72, CW, 0.82),
         [
-            ("AmbieGen's answer: ", {"bold": True, "color": AMBER_DEEP}),
+            ("AmbieGen’s answer: ", {"bold": True, "color": AMBER_DEEP}),
             (
                 "let an evolutionary search explore the space, and score every candidate on a fast, "
                 "simplified model of the system."
@@ -1566,7 +1628,7 @@ def slide_05_idea(talk: Talk) -> None:
     add_text(
         shapes,
         (left, drop + 0.05, right - left, 0.28),
-        "repeat for n_gen generations",
+        [["repeat for ", ("n_gen", {"font": MONO}), " generations"]],
         size=13,
         color=MUTED,
         align=PP_ALIGN.CENTER,
@@ -1577,11 +1639,11 @@ def slide_05_idea(talk: Talk) -> None:
             "Why a simplified model?",
             "Full simulators (BeamNG.tech, Player/Stage) are too slow for thousands of candidates. "
             f"Our runs: {evaluations} evaluations in {robot['search_s']:.1f} s (robot) and "
-            f"{team['search_s']:.1f} s (vehicle).",
+            f"{team['search_s']:.1f} s (vehicle) of search time.",
         ),
         (
             "What reaches the real simulator?",
-            "Only the final test suite. The paper executes the generated scenarios there and counts "
+            "Only the final test suite. The paper runs the generated scenarios there and counts "
             "the failures they reveal.",
         ),
     )
@@ -1713,7 +1775,7 @@ def slide_06_framework(talk: Talk) -> None:
             "Tool paper",
             "the framework as open source: robot and vehicle, three algorithms [1]",
         ),
-        ("2026", "Our session", "cloned, executed and measured on 16 October 2026"),
+        ("2026", "Our session", f"cloned, executed and measured on 16{NBSP}October{NBSP}2026"),
     )
     y0, pitch = TOP + 0.72, 1.04
     line(shapes, (lx + 0.36, y0 + 0.17), (lx + 0.36, y0 + 3 * pitch + 0.17), HAIR, 2.0)
@@ -1810,13 +1872,14 @@ def slide_07_representation(talk: Talk) -> None:
     row_y = TOP + 1.64
     for number in range(marked - 2, marked + 3):
         hot = number == marked
-        add_text(
+        add_text(  # the chip's own height, centred like the chip text: one baseline per row
             shapes,
-            (left + 0.28, row_y + 0.04, 0.34, 0.28),
+            (left + 0.28, row_y, 0.34, 0.36),
             str(number),
             size=12.5,
             color=MUTED,
             align=PP_ALIGN.RIGHT,
+            anchor=MSO_ANCHOR.MIDDLE,
         )
         width = chip(
             shapes,
@@ -1888,13 +1951,14 @@ def slide_07_representation(talk: Talk) -> None:
     )
     row_y = TOP + 1.42
     for number, element in enumerate(road, start=1):  # 7 rows
-        add_text(
+        add_text(  # number and description share the chip's box and centring, as on the left
             shapes,
-            (right + 0.28, row_y + 0.03, 0.24, 0.28),
+            (right + 0.28, row_y, 0.24, 0.33),
             str(number),
             size=12.5,
             color=MUTED,
             align=PP_ALIGN.RIGHT,
+            anchor=MSO_ANCHOR.MIDDLE,
         )
         chip(
             shapes,
@@ -1909,10 +1973,11 @@ def slide_07_representation(talk: Talk) -> None:
         )
         add_text(
             shapes,
-            (right + 1.76, row_y + 0.02, 1.4, 0.3),
+            (right + 1.76, row_y, 1.4, 0.33),
             describe_segment(element),
             size=13,
             color=INK,
+            anchor=MSO_ANCHOR.MIDDLE,
         )
         row_y += 0.38
     add_text(
@@ -1962,7 +2027,7 @@ def slide_08_algorithms(talk: Talk) -> None:
                 "Random search",
                 "no objective guides it",
                 0,
-                "The baseline every result is compared with.",
+                "The baseline for every comparison.",
             ),
             (
                 "ga",
@@ -2041,7 +2106,9 @@ def slide_08_algorithms(talk: Talk) -> None:
         (M, y + 1.1, CW, 0.32),
         [
             [
-                ("Checked with --help: ", {"bold": True}),
+                ("Checked with ", {"bold": True}),
+                ("--help", {"bold": True, "font": MONO}),
+                (": ", {"bold": True}),
                 "the README shows ",
                 ("--algo", {"font": MONO}),
                 ", which does not exist; the flag is ",
@@ -2105,13 +2172,17 @@ def slide_09_fitness(talk: Talk) -> None:
             ("From fitness to verdict: ", {"bold": True, "color": AMBER_DEEP}),
             (
                 "the constraint G = 150 − path (robot) or G = 5 − deviation (vehicle) must reach 0 or less. "
-                "The log's cv_min is the smallest G in the population."
+                "The log’s "
             ),
+            CV_MIN,
+            " is the smallest G in the population.",
         ],
         size=14.5,
     )
 
     size = 3.25
+    rw, rh = 2.3, 3.36  # the road map beside the maze; both captions sit on one line under it
+    caption_y = TOP + 0.26 + rh + 0.06
     draw_maze(
         slide,
         left + 0.28,
@@ -2126,7 +2197,7 @@ def slide_09_fitness(talk: Talk) -> None:
     )
     add_text(
         shapes,
-        (left + 0.28, TOP + 0.26 + size + 0.1, size, 0.28),
+        (left + 0.28, caption_y, size, 0.28),
         "start: bottom-left · goal: top-right",
         size=12,
         color=MUTED,
@@ -2137,7 +2208,7 @@ def slide_09_fitness(talk: Talk) -> None:
     add_text(
         shapes,
         (tx, TOP + 0.7, tw, 0.95),
-        "A* plans the shortest route around the walls.",
+        "A* plans the shortest route around walls.",
         size=14,
         color=MUTED,
         spacing=1.05,
@@ -2161,13 +2232,12 @@ def slide_09_fitness(talk: Talk) -> None:
     add_text(
         shapes,
         (tx, TOP + 2.74, tw, 0.9),
-        "this maze; fault-revealing above 150",
+        f"this maze;{BREAK}fault\u2011revealing above 150",  # U+2011: no break inside the word
         size=14,
         color=MUTED,
         spacing=1.05,
     )
 
-    rw, rh = 2.3, 3.36
     units = 104.0
     half_width = units * rw / rh / 2
     at = draw_road(
@@ -2187,7 +2257,7 @@ def slide_09_fitness(talk: Talk) -> None:
     wx, wy = at(CAR_TC0[CAR_TC0_WORST])
     add_text(
         shapes,
-        (wx - 0.86, wy - 0.15, 0.72, 0.3),
+        (wx - 0.96, wy - 0.15, 0.72, 0.3),  # right edge clear of the road band
         f"{team['fitness'][0]:.2f}",
         size=14,
         bold=True,
@@ -2196,7 +2266,7 @@ def slide_09_fitness(talk: Talk) -> None:
     )
     add_text(
         shapes,
-        (right + 0.28, TOP + 0.26 + rh + 0.06, rw + 0.6, 0.28),
+        (right + 0.28, caption_y, rw + 0.6, 0.28),
         "dots: car · dashes: centre-line",
         size=12,
         color=MUTED,
@@ -2207,7 +2277,7 @@ def slide_09_fitness(talk: Talk) -> None:
     add_text(
         shapes,
         (tx, TOP + 0.7, tw, 0.95),
-        "A kinematic car model follows the road's way-points.",
+        "A kinematic car model follows the road’s way-points.",
         size=14,
         color=MUTED,
         spacing=1.05,
@@ -2231,8 +2301,8 @@ def slide_09_fitness(talk: Talk) -> None:
     add_text(
         shapes,
         (tx, TOP + 2.74, tw, 0.9),
-        f"this road; fault-revealing above {bar['failure_threshold_shipped_default']} "
-        f"(our scenario: {bar['failure_threshold']})",
+        f"this road;{BREAK}fault\u2011revealing above {bar['failure_threshold_shipped_default']}"
+        f"{BREAK}(our scenario: {bar['failure_threshold']})",  # three lines, as in the robot column
         size=14,
         color=MUTED,
         spacing=1.05,
@@ -2285,17 +2355,17 @@ def slide_10_novelty(talk: Talk) -> None:
     fy = TOP + 0.98
     add_text(
         shapes,
-        (M + 0.3, fy, 2.4, 0.36),
+        (M + 0.3, fy, 2.2, 0.36),
         "novelty(a, b) = 1 −",
         size=14.5,
         bold=True,
         font=MONO,
         anchor=MSO_ANCHOR.MIDDLE,
     )
-    fx, fw = M + 2.72, 1.7
-    add_text(
+    fx, fw = M + 2.55, 1.7  # the fraction starts close to "1 −"
+    add_text(  # numerator as close above the bar as the denominator sits below it
         shapes,
-        (fx, fy - 0.32, fw, 0.3),
+        (fx, fy - 0.12, fw, 0.3),
         "m",
         size=14.5,
         bold=True,
@@ -2316,7 +2386,7 @@ def slide_10_novelty(talk: Talk) -> None:
         shapes,
         (M + 0.3, TOP + 1.95, lw - 0.6, 1.1),
         "m counts the matching elements: same position, same type and a near-equal value "
-        "(± 5 vehicle, ± 2 robot).",
+        f"(±{NBSP}5{NBSP}vehicle,{NBSP}±{NBSP}2{NBSP}robot).",  # the tolerances wrap as one unit
         size=14,
         color=MUTED,
         spacing=1.05,
@@ -2327,11 +2397,11 @@ def slide_10_novelty(talk: Talk) -> None:
         [
             [
                 ("In the search: ", {"bold": True, "color": INK}),
-                "an individual's novelty is its mean distance to the five best solutions.",
+                "an individual’s novelty is its mean distance to the five best solutions.",
             ],
             [
                 ("Near-duplicates ", {"bold": True, "color": INK}),
-                "(novelty below 0.2) are removed.",
+                "(novelty < 0.2) are removed.",
             ],
         ],
         size=14,
@@ -2349,8 +2419,9 @@ def slide_10_novelty(talk: Talk) -> None:
         size=18,
         bold=True,
     )
-    pitch = 0.94
-    cx0 = rx + 0.62
+    cx0, gap = rx + 0.62, 0.07
+    chip_w = (W - M - cx0 - (len(a) - 1) * gap) / len(a)  # the last chip ends on the content edge
+    pitch = chip_w + gap
     for row, (label, genome_) in enumerate((("tc0", a), ("tc3", b))):
         y = TOP + 0.72 + row * 0.52
         add_text(shapes, (rx, y + 0.04, 0.55, 0.3), label, size=14, bold=True, font=MONO)
@@ -2363,14 +2434,14 @@ def slide_10_novelty(talk: Talk) -> None:
                 fill=AMBER_TINT if i in same else CARD,
                 color=INK,
                 size=12.5,
-                w=0.87,
+                w=chip_w,
                 h=0.38,
             )
     y = TOP + 1.84
     for i in range(len(a)):
         add_text(
             shapes,
-            (cx0 + i * pitch, y, 0.87, 0.3),
+            (cx0 + i * pitch, y, chip_w, 0.3),
             "match" if i in same else "differ",
             size=12.5,
             bold=i in same,
@@ -2392,7 +2463,7 @@ def slide_10_novelty(talk: Talk) -> None:
     add_text(
         shapes,
         (rx, TOP + 3.22, rw, 0.28),
-        f"Averaged over all {pairs} pairs, this is the tool's “average diversity”:",
+        f"Averaged over all {pairs} pairs, this is the tool’s “average diversity”:",
         size=13,
         color=MUTED,
     )
@@ -2571,7 +2642,7 @@ def slide_12_part_two(talk: Talk) -> None:
         "02",
         "PART 2 · MINUTES 10–20",
         "AmbieGen at work",
-        "The paper's results, two case studies run live, and what we learned",
+        f"The paper’s results, two case studies run live,{BREAK}and what we learned",
         [
             (
                 "[10:00] Part 2 is the practical half: first what the authors measured, "
@@ -2588,7 +2659,9 @@ def slide_12_part_two(talk: Talk) -> None:
     draw_road(
         slide,
         box,
-        (8.0, 2.0, 116.0, 110.0),
+        # the road band spans x 20.5-107.0 and y 3.0-103.8: centred across, and from y = 0 up
+        # (a window below 0 would put the map border's grid line on the panel edge)
+        (9.75, 0.0, 117.75, 108.0),
         ROAD_TC1,
         CAR_TC1,
         name="Road of team test case 1",
@@ -2642,25 +2715,24 @@ def slide_13_paper_results(talk: Talk) -> None:
     )
     shapes = slide.shapes
     height = 3.72
-    for i, (key, lead, tail, system, failure, fills, top) in enumerate(
+    scale = 16  # one value scale for both panels: equal values get equal column heights
+    for i, (key, lead, tail, system, failure, fills) in enumerate(
         (
             (
                 "robot",
                 "9",
                 "2",
-                "Robot — Pioneer 3-AT in Player/Stage",
+                f"Robot — Pioneer 3-AT{BREAK}in Player/Stage",
                 "the robot gets stuck before reaching its goal",
                 (AMBER, MIST),
-                12,
             ),
             (
                 "vehicle",
                 "14",
                 "9",
-                "Lane-keeping vehicle — BeamNG.tech",
+                f"Lane-keeping vehicle —{BREAK}BeamNG.tech",
                 "more than 85% of the car leaves its lane",
                 (AMBER, SLATE, MIST),
-                16,
             ),
         )
     ):
@@ -2680,9 +2752,9 @@ def slide_13_paper_results(talk: Talk) -> None:
             size=38,
             bold=True,
         )
-        add_text(
+        add_text(  # two heading lines + one caption line; ends just above the chart at TOP + 0.95
             shapes,
-            (x + 2.55, TOP + 0.2, COLUMN - 2.8, 0.62),
+            (x + 2.55, TOP + 0.2, COLUMN - 2.8, 0.73),
             [
                 [system],
                 [("average failures revealed", {"color": MUTED, "bold": False, "size": 13})],
@@ -2696,7 +2768,7 @@ def slide_13_paper_results(talk: Talk) -> None:
             categories,
             values,
             fills,
-            top,
+            scale,
             f"Column chart, average failures revealed: {', '.join(f'{c} {v}' for c, v in zip(categories, values, strict=False))}.",
         )
         add_text(
@@ -2807,7 +2879,7 @@ def slide_14_demo_a(talk: Talk) -> None:
             "axis": {
                 "low": 80,
                 "high": 160,
-                "step": 20,
+                "step": 40,  # no gridline through the end label (a 140 line would underline it)
                 "number_format": "0.0",
                 "axis_format": "0",
                 "best_name": "best A* path length",
@@ -2826,7 +2898,7 @@ def slide_14_demo_a(talk: Talk) -> None:
             )
             for index in (0, 4)
         ],
-        live=f"Live in the terminal: cv_min falls {cv[0]:.2f} → {cv[-1]:.2f}",
+        live=[["Live in the terminal: ", CV_MIN, f" falls {cv[0]:.2f} → {cv[-1]:.2f}"]],
     )
 
 
@@ -2885,7 +2957,15 @@ def slide_15_mountain_pass(talk: Talk) -> None:
             (ours["min_angle"], ours["max_angle"]),
             "{}°–{}°",
         ),
-        ("failure bar", "lane deviation that fails", 8, (shipped_bar, 8), (bar, 8), "above {}"),
+        # the key of team_scenario_config.json, in mono like the two vehicle_env keys above
+        (
+            "failure_threshold",
+            "lane deviation that fails",
+            8,
+            (shipped_bar, 8),
+            (bar, 8),
+            "above {}",
+        ),
     )
     for i, (name, meaning, top, default, new, pattern) in enumerate(rows):
         y = TOP + 0.3 + i * 1.0
@@ -2953,10 +3033,13 @@ def slide_15_mountain_pass(talk: Talk) -> None:
                 ("grey", {"bold": True}),
                 " = shipped default  ·  ",
                 ("amber", {"bold": True, "color": AMBER_DEEP}),
-                (
-                    f" = Mountain Pass  ·  unchanged: map_size {ours['map_size']}, min_len {ours['min_len']}, "
-                    f"max_angle {ours['max_angle']}°"
-                ),
+                " = Mountain Pass  ·  unchanged: ",
+                ("map_size", {"font": MONO}),
+                f" {ours['map_size']}, ",
+                ("min_len", {"font": MONO}),
+                f" {ours['min_len']}, ",
+                ("max_angle", {"font": MONO}),
+                f" {ours['max_angle']}°",
             ]
         ],
         size=12.5,
@@ -2978,7 +3061,8 @@ def slide_15_mountain_pass(talk: Talk) -> None:
         (M, 5.9, CW, BOTTOM - 5.9),
         [
             ("Research question: ", {"bold": True, "color": AMBER_DEEP}),
-            "can the search still push the simplified LKAS out of its lane on tight geometry and a higher failure bar?",
+            "can the search still push the simplified LKAS out of its lane"
+            f"{BREAK}on tight geometry and a higher failure bar?",
         ],
         size=16,
     )
@@ -2988,7 +3072,9 @@ def slide_16_demo_b(talk: Talk) -> None:
     team = talk.ev["team"]
     fitness, cv, bar = team["fitness"], team["cv_min"], team["config"]["failure_threshold"]
     team["best_rounded"] = [round(value, 2) for value in team["best"]]
-    windows = ((32.0, 6.0, 140.0, 114.0), (8.0, 2.0, 116.0, 110.0))
+    # 108-unit squares; tc1's starts at y 0.5 so the road's lower end keeps a margin while the
+    # axis line of the image (pixel row 712) stays outside the crop
+    windows = ((32.0, 6.0, 140.0, 114.0), (8.0, 0.5, 116.0, 108.5))
     demo_slide(
         talk,
         kicker="PART 2 · DEMO B · TEAM CASE STUDY",
@@ -3026,7 +3112,7 @@ def slide_16_demo_b(talk: Talk) -> None:
         tiles=(
             (f"{team['wall_s']:.1f} s", f"wall clock · {team['evals'][-1]} evaluations", False),
             (f"{fitness[0]:.3f}", f"best lane deviation · bar {bar}", True),
-            (f"{cv[0]:.2f} → {cv[-1]:.2f}", f"cv_min over {len(cv)} generations", False),
+            (f"{cv[0]:.2f} → {cv[-1]:.2f}", [[CV_MIN, f" over {len(cv)} generations"]], False),
             (f"{team['novelty']:.3f}", f"suite novelty ({len(fitness)} tests)", False),
         ),
         chart={
@@ -3042,6 +3128,7 @@ def slide_16_demo_b(talk: Talk) -> None:
                 "bar_name": f"failure bar ({bar})",
                 "alt": "Line chart: best lane deviation per generation, rising from "
                 f"{team['best'][0]:.2f} to {fitness[0]:.2f}, below the failure bar of {bar}.",
+                "end_label_fill": True,  # every 0.5 step has a 5.0 line through the 4.65 label
             },
         },
         images=[
@@ -3049,13 +3136,22 @@ def slide_16_demo_b(talk: Talk) -> None:
                 team["images"] / f"{index}.png",
                 road_crop(windows[index]),
                 3,
-                f"tc{index} · lane deviation {fitness[index]:.2f} (zoomed)",
+                [  # colour key in the image's own colours (matplotlib "b" and "y" in the tool);
+                    # short enough for one line in qa_presentation's width estimate too
+                    [
+                        f"tc{index} · deviation {fitness[index]:.2f} · ",
+                        ("●", {"rgb": "0000FF"}),
+                        " car  ",
+                        ("●", {"rgb": "BFBF00"}),
+                        " road",
+                    ]
+                ],
                 f"Generated road, test case {index}: grey road band, yellow way-points, blue car "
                 f"positions; largest lane deviation {fitness[index]:.2f}.",
             )
             for index in (0, 1)
         ],
-        live=f"Live in the terminal: cv_min falls {cv[0]:.2f} → {cv[-1]:.2f}",
+        live=[["Live in the terminal: ", CV_MIN, f" falls {cv[0]:.2f} → {cv[-1]:.2f}"]],
     )
 
 
@@ -3092,13 +3188,19 @@ def slide_17_discussion(talk: Talk) -> None:
             "Strengths",
             AMBER,
             (
-                ("Modularity is real", "our scenario needed one runtime patch and one subclass"),
+                ("Modularity is real", "our scenario needed one runtime patch, one subclass"),
                 (
                     "Cheap fitness",
-                    f"{robot['evals'][-1]} evaluations in {team['search_s']:.0f}–{robot['search_s']:.0f} s on a laptop",
+                    # search time from the run logs (no image rendering), not the wall clock of
+                    # slides 14 and 16
+                    f"{robot['evals'][-1]} evaluations in {team['search_s']:.0f}–{robot['search_s']:.0f} s "
+                    "of search on a laptop",
                 ),
                 ("Diversity is an objective", "novelty sits inside NSGA-II, not after it"),
-                ("Reproducible runs", "seeds, per-run stats, convergence logs, compare.py"),
+                (
+                    "Reproducible runs",
+                    ["seeds, per-run stats, convergence logs, ", ("compare.py", {"font": MONO})],
+                ),
             ),
         ),
         (
@@ -3109,9 +3211,20 @@ def slide_17_discussion(talk: Talk) -> None:
                 ("Small problem zoo", "two systems under test, three algorithms"),
                 (
                     "Fragile dependencies",
-                    "pymoo must stay at 0.6.0; three imports are not in requirements.txt",
+                    [
+                        f"pymoo must stay at 0.6.0;{BREAK}three imports are not in ",
+                        ("requirements.txt", {"font": MONO}),
+                    ],
                 ),
-                ("The README lags the code", "it shows --algo; the flag is --algorithm"),
+                (
+                    "The README lags the code",
+                    [
+                        "it shows ",
+                        ("--algo", {"font": MONO}),
+                        "; the flag is ",
+                        ("--algorithm", {"font": MONO}),
+                    ],
+                ),
             ),
         ),
     )
@@ -3136,7 +3249,7 @@ def slide_17_discussion(talk: Talk) -> None:
             add_text(
                 shapes,
                 (x + 0.78, y + 0.33, COLUMN - 1.08, 0.56),
-                text,
+                text if isinstance(text, str) else [text],  # one paragraph of runs
                 size=14,
                 color=MUTED,
                 spacing=1.0,
@@ -3206,33 +3319,35 @@ def slide_18_takeaways(talk: Talk) -> None:
         (M, y, CW, BOTTOM - y),
         [
             ("If we had more time:  ", {"bold": True, "color": AMBER_DEEP}),
-            "the full 100 × 100 run (about 45–50 min, estimated) · a brand-new system under test · NSGA-II against random with compare.py",
+            "the full 100 × 100 run (about 45–50 min, estimated) · a brand-new system under test"
+            f"{BREAK}NSGA-II against random with ",  # the third item starts its own line
+            ("compare.py", {"font": MONO}),
         ],
         size=15,
     )
 
 
-REFERENCES = (
+REFERENCES = (  # a no-break space keeps each "·" with the identifier before it
     (
         "[1]",
         "Humeniuk D., Khomh F., Antoniol G. AmbieGen: A search-based framework for autonomous systems testing. "
-        "Science of Computer Programming 230 (2023) 102990. doi:10.1016/j.scico.2023.102990 · arXiv:2301.01234",
+        f"Science of Computer Programming 230 (2023) 102990. doi:10.1016/j.scico.2023.102990{NBSP}· arXiv:2301.01234",
     ),
     (
         "[2]",
         "Humeniuk D., Khomh F., Antoniol G. A search-based framework for automatic generation of testing environments "
         "for cyber-physical systems. Information and Software Technology 149 (2022) 106936. "
-        "doi:10.1016/j.infsof.2022.106936 · arXiv:2203.12138",
+        f"doi:10.1016/j.infsof.2022.106936{NBSP}· arXiv:2203.12138",
     ),
     (
         "[3]",
         "Humeniuk D., Antoniol G., Khomh F. AmbieGen tool at the SBST 2022 tool competition, pp. 43–46; Gambi A., "
         "Jahangirova G., Riccio V., Zampetti F. SBST tool competition 2022, pp. 25–32. Both in Proc. 15th Workshop on "
-        "Search-Based Software Testing (SBST 2022), ACM. doi:10.1145/3526072.3527531 · doi:10.1145/3526072.3527538",
+        f"Search-Based Software Testing (SBST 2022), ACM. doi:10.1145/3526072.3527531{NBSP}· doi:10.1145/3526072.3527538",
     ),
     (
         "[4]",
-        "AmbieGen-tool, v0.1.0, MIT licence. github.com/swat-lab-optimization/AmbieGen-tool (commit 30b452f) — "
+        f"AmbieGen-tool, v0.1.0, MIT licence. github.com/swat-lab-optimization/AmbieGen-tool (commit{NBSP}30b452f) — "
         "cloned and executed 16 Oct 2026; every code claim cites file:line.",
     ),
     (
@@ -3290,11 +3405,12 @@ def slide_19_references(talk: Talk) -> None:
         [
             [
                 ("ZCode agent (GLM model) ", {"bold": True, "color": INK}),
-                "— source research, runner scripts, first presentation; October 2026.",
+                f"— source research, runner scripts, first presentation; October{NBSP}2026.",
             ],
             [
                 ("Claude (Anthropic) ", {"bold": True, "color": INK}),
-                "— presentation redesign and re-check of every figure against the evidence; December 2026.",
+                "— presentation redesign and re-check of every figure against the evidence; "
+                f"December{NBSP}2026.",
             ],
             [
                 ("Not AI-generated: ", {"bold": True, "color": INK}),
@@ -3302,7 +3418,7 @@ def slide_19_references(talk: Talk) -> None:
             ],
             [
                 ("Logged in AI_USAGE.md ", {"bold": True, "color": AMBER_DEEP}),
-                "— tool, purpose, prompt, result, edits, validation.",
+                f"— tool, purpose, prompt, result, edits,{NBSP}validation.",
             ],
         ],
         size=13.5,
@@ -3355,7 +3471,13 @@ def slide_20_close(talk: Talk) -> None:
         add_text(
             shapes,
             (M + 1.1, y + 0.66, 3.9, 0.3),
-            f"about {run['wall_s']:.0f} s · cv_min {run['cv_min'][0]:.2f} → {run['cv_min'][-1]:.2f}",
+            [
+                [
+                    f"about {run['wall_s']:.0f} s · ",
+                    CV_MIN,
+                    f" {run['cv_min'][0]:.2f} → {run['cv_min'][-1]:.2f}",
+                ]
+            ],
             size=13.5,
             bold=True,
             color=AMBER,
