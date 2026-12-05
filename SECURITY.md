@@ -16,7 +16,7 @@ issue publicly before a fix is released.
 ## Scope
 
 This repository is course deliverable code (a pure-stdlib pricing module, a
-deck generator, and experiment runners). There is no production service, no
+presentation generator, and experiment runners). There is no production service, no
 network surface, and no user data. Reports are still welcome and will be
 fixed or documented.
 

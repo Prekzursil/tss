@@ -2,8 +2,14 @@
 
 Required format per the course topic: **tool · purpose · prompt · result ·
 edits · validation**. This file logs every use of AI tooling that contributed
-to `deck.pptx`, `research.md`, `demo-run.md`, `demo-script.md`, `runners/`,
-and `evidence/`.
+to `TSS_Course_Presentation.pptx`, `TSS_Course_Documentation` (`.md`, `.docx`,
+`.pdf`), `research.md`, `demo-run.md`, `demo-script.md`, `runners/`, and
+`evidence/`.
+
+**Names.** On 2026-12-05 the presentation and its tooling were renamed:
+`deck.pptx` → `TSS_Course_Presentation.pptx`, `build_deck.py` →
+`build_presentation.py`, `qa_deck.py` → `qa_presentation.py` (tests likewise).
+Entries 1–6 describe the work as it was done and keep the names in use then.
 
 **Honest scope statement.** This deliverable was produced *with* an AI coding
 agent under team direction: the agent (ZCode CLI agent, powered by the GLM
@@ -88,11 +94,22 @@ reviewed every artifact, and is responsible for its content.
 | **Edits** | Content changes relative to the previous deck, all AI-made in this pass and listed here for team review before presenting: (a) the paper's "150 × 200" configuration is presented as its *example* configuration (§2.3) — the paper does not state the population used in the §3 experiments; (b) the smart-thermostat case study is credited to the 2022 approach paper (reference [2]), not to the tool; (c) the robot mutation repeats 2–5 times (`robot_mutation.py:26`), the vehicle one 1–3; (d) "pymoo 0.6.1+" is worded as "a newer pymoo (0.6.2 in our test)", which is what `research.md` §7 actually observed; (e) part titles shortened ("How AmbieGen works" / "AmbieGen at work"); (f) the closing slide no longer prints `cd tss\course-ambiegen` — it says "from the course folder" and points to `demo-run.md` §0; (g) at the team's request (second prompt) the deck no longer assigns parts to "Presenter 1 / Presenter 2": the cover names the two team members (`TEAM` at the top of `build_deck.py`), the parts are labelled by number and minutes only, and the speaker notes keep their minute marks without a presenter label — `demo-script.md` followed (fourth prompt): its two headings no longer name a presenter; (h) Python 3.15 (third prompt): `tss-ci` first gained 3.15 legs next to 3.10 and 3.12 and then, once the `main` ruleset required the 3.15 legs instead, dropped the two older ones; the `quality` gate runs on 3.15, the platform-rendered `ci.yml` and `ci-fragments/` carry 3.15 too, and the generator now names the notes master in `presentation.xml` itself — stock python-pptx leaves that list out; (i) `demo-run.md` §0 gained a dated note that its `pip install` line resolves on Python 3.15.2 (Linux) — an install check only, the tool was not executed; (j) reference [5] on slide 19 joins its two entries with a semicolon instead of a middle dot, which the Selawik render left alone at a line end. |
 | **Validation** | (1) `python build_deck.py` → `built deck.pptx: 20 slides, qa_deck clean`; two consecutive builds are byte-identical. (2) Geometry checks that run inside every build (`verify_geometry`): the maze walls are derived from the tc0 genome; the drawn A* path has exactly the logged fitness (132.0832611207) and touches no wall; the suite novelty recomputed from the saved genomes equals `stats.json` (0.5829459429); the traced road reproduces the logged deviation of tc0 (4.66 traced vs 4.649 logged). (3) One-off cross-checks outside the build: an independent A* (written for this pass, not AmbieGen code) reproduces the logged path length of all five robot tests and lies on the red path of the evidence PNGs (354/354 sample points for tc0); the robot suite novelty recomputes to 0.4366591540 = `stats.json`. (4) Paper numbers re-read from the arXiv HTML (§3: 9 vs 2; 14 / 14 / 9; 30 runs; 2-hour budget); bibliography entries checked against Crossref, DBLP and the publishers' pages; upstream `file:line` citations re-read at HEAD `30b452f`. (5) `python -m pytest --cov --cov-branch` → 246 passed, 100% line + branch, on Python 3.10, 3.13 and 3.15.2 (Linux); `lab/run_lab.sh all` on 3.15.2 → `ALL TSS LAB CHECKS PASSED`; decks built on 3.10, 3.13 and 3.15.2 have identical parts; `ruff check` + `ruff format --check` (0.15.17) and `basedpyright --warnings` (1.39.8) clean; the pptx passes OOXML schema validation; all 20 slides were rendered with LibreOffice and inspected, first with the sandbox's substitute fonts and then with Selawik, Microsoft's open-source replacement for Segoe UI (Consolas still substituted). **Not verified:** rendering in Microsoft PowerPoint itself (no Office in the sandbox) — open the deck once on the demo laptop before the talk. The AmbieGen runs under `evidence/` stay as logged on Python 3.14.6; the tool was not re-run on 3.15. |
 
+### 7. Presentation renamed, team documentation, open pull requests (2026-12-05)
+
+| Field | Content |
+|---|---|
+| **Tool** | Claude (Anthropic; model "Claude Fable 5.2"), the same agent session as entry 6. The Word file was written with a docx-js script and converted to PDF with LibreOffice (Calibri rendered with the metric-compatible Carlito); that script is not kept in the repository. |
+| **Purpose** | Call the presentation a presentation (file, scripts, tests, slide wording); write a short briefing that brings the whole team up to speed, as Word and PDF; land the open pull requests. |
+| **Prompt** (verbatim) | "also make sure the presentwtion is named presentation not deck, that theres also a docx and pdf for it along with a explination in detail of the project 101 for the rest of the team so they are up to speed so they understand everything that happened and nothing is confusing or misunderstood an entire explination as short but thorough as possible. handle all other open PRs make green and merge" |
+| **Result** | The renames listed under **Names** above; inside the generator the class `Deck` is now `Talk`; the slide text says "presentation" instead of "deck" (slide 2 and its notes, slide 19). New `TSS_Course_Documentation.md` / `.docx` / `.pdf`, five pages: the assignment, AmbieGen in plain words, what we ran, the timeline, two corrections, the slide map, the demo steps, the file map, open items, expected questions and a glossary. `demo-run.md` and `demo-script.md` use the folder name `course`. New `tests/test_documentation.py` (4 tests). The README's test total is corrected to 250. Dependabot pull requests #25 and #26 were brought up to date and merged once green. With the Python 3.10 and 3.12 checks retired (entry 6, point h), the briefing's timeline, open items and version note say that the checks run on Python 3.15. |
+| **Edits** | All AI-made, for team review: the briefing's wording and its choice of what matters; the folder name in the two demo documents (`course-ambiegen` → `course`, the repository's name for it). |
+| **Validation** | `tests/test_documentation.py` compares the briefing's run figures with `evidence/` and its file map with the folder, and checks that the Word copy has the same words as the Markdown copy. The Word file passes OOXML schema validation; all five pages of the PDF were rendered and read. After the rename the presentation differs from the previous build only in the reworded parts (`slide2.xml`, `notesSlide2.xml`, `slide19.xml`) and the document properties. `python -m pytest --cov --cov-branch` → 250 passed, 100% line + branch, on Python 3.15.2, 3.13 and 3.10; `ruff` and `basedpyright` clean. **Not verified:** the Word file in Microsoft Word itself. |
+
 ---
 
 ## What was NOT AI-generated
 
-- The experimental *results* themselves: every number in the deck comes from
+- The experimental *results* themselves: every number in the presentation comes from
   NSGA-II runs of the unmodified AmbieGen-tool code (seed 42), preserved in
   `evidence/`. The AI wrote the driver scripts, not the search algorithm.
 - The "Mountain Pass" scenario design (which parameters to tighten and why)
@@ -101,11 +118,10 @@ reviewed every artifact, and is responsible for its content.
 ## Reproducing the validation
 
 ```bat
-cd tss\course-ambiegen
-python build_deck.py                     :: rebuild deck.pptx deterministically (audits it too)
-python qa_deck.py                        :: overflow / placeholder / bounds check
-python -m pytest tests                   :: QA-gate tests + fresh-build tests
-python -c "from pptx import Presentation; p=Presentation('deck.pptx'); print(len(p.slides._sldIdLst))"
+cd tss\course
+python build_presentation.py             :: rebuild TSS_Course_Presentation.pptx (audits it too)
+python qa_presentation.py                :: overflow / placeholder / bounds check
+python -m pytest tests                   :: QA-gate, fresh-build and documentation tests
 .venv\Scripts\python.exe runners\run_builtin_robot.py   :: Demo A (~86 s)
 .venv\Scripts\python.exe runners\run_team_vehicle.py    :: Demo B (~6 s)
 ```
