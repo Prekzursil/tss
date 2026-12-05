@@ -9,7 +9,9 @@ and `evidence/`.
 agent under team direction: the agent (ZCode CLI agent, powered by the GLM
 model, driving a local Python 3.14 toolchain) did the source verification,
 wrote and executed the runners, and generated the deck and documentation.
-No other AI tools (ChatGPT, Copilot, Gemini, …) were used, and no AI tool was
+For entries 1–5 no other AI tools (ChatGPT, Copilot, Gemini, …) were used; the
+later deck redesign (entry 6, 2026-12-05) was done with Claude (Anthropic) and
+is logged the same way. No AI tool was
 used to *run experiments autonomously beyond the commands logged below* —
 every optimization run is the AmbieGen-tool's own NSGA-II implementation,
 executed with a fixed seed, with its raw output preserved under `evidence/`.
@@ -75,6 +77,17 @@ reviewed every artifact, and is responsible for its content.
 | **Edits** | All edits listed above are AI-made and team-visible in this pass. |
 | **Validation** | Receipts: import test `.venv/Scripts/python.exe -c "import run_builtin_robot"` completes in ~1.3 s without running the optimization; deck rebuilt and re-opened via python-pptx (20 slides; slide 7 genome text matches `evidence/team/16-10-2026_team_tcs_nsga2/16-10-2026-tcs.json` tc0 exactly); `qa_deck.py` clean; working folders byte-compared against `evidence/`. |
 
+### 6. Deck redesign and evidence re-check (2026-12-05)
+
+| Field | Content |
+|---|---|
+| **Tool** | Claude (Anthropic; model "Claude Fable 5.2") in an agent session with a Linux sandbox: a clone of this repository, a read-only clone of `swat-lab-optimization/AmbieGen-tool` (HEAD `30b452f`, 2023-07-20 — unchanged since the 2026-10-16 clone), web fetch for the paper and the bibliography, python-pptx 1.0.2 + Pillow, LibreOffice for rendering. **AmbieGen itself was not executed in this pass** — no new experiment was run and nothing under `evidence/` was touched. |
+| **Purpose** | Replace the first, machine-laid-out `deck.pptx` with a presentation-quality deck (same 20-slide map, so `demo-script.md` stays valid), add speaker notes on every slide, and re-check every figure the slides quote against `evidence/`, the paper and the tool's code. |
+| **Prompt** (verbatim) | "for tss https://github.com/Prekzursil/tss course add proper presentation pptx" — then, after seeing the first build: "remove presenters only write somewhere the 2 members Andrei Mihai  VISALON and Antonio LIPAN" |
+| **Result** | `build_deck.py` rewritten and `deck.pptx` regenerated: an "asphalt + amber" theme written into the file, four layouts with real title placeholders, PowerPoint sections for the two parts, native vector drawings of test case 0 of both runs (maze + A* path, road + car path), native charts and tables, large crops of the evidence images with alt text, speaker notes carrying the minute marks of `demo-script.md` on all 20 slides, a five-entry bibliography and an AI-usage box on slide 19. Every number on a slide is read from `evidence/` at build time. New `tests/test_build_deck.py` (4 tests). Addenda in `research.md` §1, §4 and §8. |
+| **Edits** | Content changes relative to the previous deck, all AI-made in this pass and listed here for team review before presenting: (a) the paper's "150 × 200" configuration is presented as its *example* configuration (§2.3) — the paper does not state the population used in the §3 experiments; (b) the smart-thermostat case study is credited to the 2022 approach paper (reference [2]), not to the tool; (c) the robot mutation repeats 2–5 times (`robot_mutation.py:26`), the vehicle one 1–3; (d) "pymoo 0.6.1+" is worded as "a newer pymoo (0.6.2 in our test)", which is what `research.md` §7 actually observed; (e) part titles shortened ("How AmbieGen works" / "AmbieGen at work"); (f) the closing slide no longer prints `cd tss\course-ambiegen` — it says "from the course folder" and points to `demo-run.md` §0; (g) at the team's request (second prompt) the deck no longer assigns parts to "Presenter 1 / Presenter 2": the cover names the two team members (`TEAM` at the top of `build_deck.py`), the parts are labelled by number and minutes only, and the speaker notes keep their minute marks without a presenter label — `demo-script.md` is unchanged and still says "Presenter 2" in two headings. |
+| **Validation** | (1) `python build_deck.py` → `built deck.pptx: 20 slides, qa_deck clean`; two consecutive builds are byte-identical. (2) Geometry checks that run inside every build (`verify_geometry`): the maze walls are derived from the tc0 genome; the drawn A* path has exactly the logged fitness (132.0832611207) and touches no wall; the suite novelty recomputed from the saved genomes equals `stats.json` (0.5829459429); the traced road reproduces the logged deviation of tc0 (4.66 traced vs 4.649 logged). (3) One-off cross-checks outside the build: an independent A* (written for this pass, not AmbieGen code) reproduces the logged path length of all five robot tests and lies on the red path of the evidence PNGs (354/354 sample points for tc0); the robot suite novelty recomputes to 0.4366591540 = `stats.json`. (4) Paper numbers re-read from the arXiv HTML (§3: 9 vs 2; 14 / 14 / 9; 30 runs; 2-hour budget); bibliography entries checked against Crossref, DBLP and the publishers' pages; upstream `file:line` citations re-read at HEAD `30b452f`. (5) `python -m pytest --cov --cov-branch` → 242 passed, 100% line + branch; `ruff check` + `ruff format --check` (0.15.17) and `basedpyright --warnings` (1.39.8) clean; the pptx passes OOXML schema validation; all 20 slides were rendered with LibreOffice and inspected. **Not verified:** rendering in Microsoft PowerPoint itself (no Office in the sandbox; Segoe UI and Consolas were substituted in the preview) — open the deck once on the demo laptop before the talk. |
+
 ---
 
 ## What was NOT AI-generated
@@ -89,8 +102,9 @@ reviewed every artifact, and is responsible for its content.
 
 ```bat
 cd tss\course-ambiegen
-python build_deck.py                     :: rebuild deck.pptx deterministically
+python build_deck.py                     :: rebuild deck.pptx deterministically (audits it too)
 python qa_deck.py                        :: overflow / placeholder / bounds check
+python -m pytest tests                   :: QA-gate tests + fresh-build tests
 python -c "from pptx import Presentation; p=Presentation('deck.pptx'); print(len(p.slides._sldIdLst))"
 .venv\Scripts\python.exe runners\run_builtin_robot.py   :: Demo A (~86 s)
 .venv\Scripts\python.exe runners\run_team_vehicle.py    :: Demo B (~6 s)
