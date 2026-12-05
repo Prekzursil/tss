@@ -69,7 +69,7 @@ BOTTOM = 6.72  # last content line above the source footer
 GAP = 0.3  # gap between content blocks
 SANS = "Segoe UI"  # theme font (headings + body); runs inherit it
 MONO = "Consolas"  # genomes, commands, file names
-NBSP = " "  # no-break space: keeps a number with its unit, a date or a reference together
+NBSP = "\u00a0"  # no-break space: keeps a number with its unit, a date or a reference together
 BREAK = "\v"  # soft line break inside a paragraph (<a:br>), for a balanced break PowerPoint keeps
 CV_MIN = ("cv_min", {"font": MONO})  # the run log's column name: set as code wherever it appears
 TITLE_CHARS = 44  # longest title that still fits one line at 36 pt
@@ -1198,8 +1198,14 @@ def evidence_image(slide, box, path: Path, crop, alt, *, zoom=1):
 
 
 def robot_crop():
-    """Pixel box of the plot area in the tool's 1200 x 1200 robot images."""
-    return (146, 137, 1084, 1075)
+    """Pixel box of the plot area in the tool's 1200 x 1200 robot images.
+
+    The axes are 1 px lines at x 150 and 1080 and at y 144 and 1068, each with a light
+    anti-aliased pixel on either side. The box is the largest square inside them, centred
+    across, so neither the axes nor the tick marks outside them show: the picture's frame
+    is the only border.
+    """
+    return (155, 146, 1076, 1067)
 
 
 def road_crop(window):
@@ -2226,7 +2232,7 @@ def slide_09_fitness(talk: Talk) -> None:
     add_text(
         shapes,
         (tx, TOP + 2.74, tw, 0.9),
-        f"this maze;{BREAK}fault‑revealing above 150",  # U+2011: no break inside the word
+        f"this maze;{BREAK}fault\u2011revealing above 150",  # U+2011: no break inside the word
         size=14,
         color=MUTED,
         spacing=1.05,
@@ -2295,7 +2301,7 @@ def slide_09_fitness(talk: Talk) -> None:
     add_text(
         shapes,
         (tx, TOP + 2.74, tw, 0.9),
-        f"this road;{BREAK}fault‑revealing above {bar['failure_threshold_shipped_default']}"
+        f"this road;{BREAK}fault\u2011revealing above {bar['failure_threshold_shipped_default']}"
         f"{BREAK}(our scenario: {bar['failure_threshold']})",  # three lines, as in the robot column
         size=14,
         color=MUTED,
@@ -2709,7 +2715,8 @@ def slide_13_paper_results(talk: Talk) -> None:
     )
     shapes = slide.shapes
     height = 3.72
-    for i, (key, lead, tail, system, failure, fills, top) in enumerate(
+    scale = 16  # one value scale for both panels: equal values get equal column heights
+    for i, (key, lead, tail, system, failure, fills) in enumerate(
         (
             (
                 "robot",
@@ -2718,7 +2725,6 @@ def slide_13_paper_results(talk: Talk) -> None:
                 f"Robot — Pioneer 3-AT{BREAK}in Player/Stage",
                 "the robot gets stuck before reaching its goal",
                 (AMBER, MIST),
-                12,
             ),
             (
                 "vehicle",
@@ -2727,7 +2733,6 @@ def slide_13_paper_results(talk: Talk) -> None:
                 f"Lane-keeping vehicle —{BREAK}BeamNG.tech",
                 "more than 85% of the car leaves its lane",
                 (AMBER, SLATE, MIST),
-                16,
             ),
         )
     ):
@@ -2763,7 +2768,7 @@ def slide_13_paper_results(talk: Talk) -> None:
             categories,
             values,
             fills,
-            top,
+            scale,
             f"Column chart, average failures revealed: {', '.join(f'{c} {v}' for c, v in zip(categories, values, strict=False))}.",
         )
         add_text(
