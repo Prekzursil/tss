@@ -11,7 +11,8 @@ What the script guarantees:
 * the vector drawings are re-derived from the same evidence and cross-checked - the maze
   walls come from the tc0 genome, the A* path must have exactly the logged fitness and may
   not touch a wall, the road trace must reproduce the logged lane deviation;
-* the finished file is audited with ``qa_deck.audit_deck`` and the build fails on a finding;
+* the build is audited with ``qa_deck.audit_deck`` before it replaces the deck, and fails on
+  a finding - a failed build leaves the existing ``deck.pptx`` untouched;
 * output bytes are stable across rebuilds with the same toolchain (fixed timestamps), so a
   rebuild leaves ``git status`` clean.
 
@@ -3413,16 +3414,21 @@ SLIDES = (
 
 
 def build(path: Path = OUT) -> Path:
-    """Build the deck, then audit it with the repository's own QA gate."""
+    """Build the deck; it replaces ``path`` only after the repository's own QA gate passes."""
     evidence = load_evidence()
     verify_geometry(evidence)
     deck = Deck(evidence)
     for make in SLIDES:
         make(deck)
-    deck.save(path)
-    slides, issues = qa_deck.audit_deck(path)
-    check(slides == len(SLIDES), f"expected {len(SLIDES)} slides, the file has {slides}")
-    check(not issues, "qa_deck found issues:\n  " + "\n  ".join(issues))
+    draft = path.with_name(f"{path.stem}.unaudited{path.suffix}")
+    try:
+        deck.save(draft)
+        slides, issues = qa_deck.audit_deck(draft)
+        check(slides == len(SLIDES), f"expected {len(SLIDES)} slides, the file has {slides}")
+        check(not issues, "qa_deck found issues:\n  " + "\n  ".join(issues))
+        draft.replace(path)
+    finally:
+        draft.unlink(missing_ok=True)
     return path
 
 

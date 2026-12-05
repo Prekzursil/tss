@@ -110,3 +110,15 @@ def test_committed_deck_is_what_the_generator_builds(fresh_deck):
         if name.endswith((".xml", ".rels")) and committed[name] != fresh[name]
     ]
     assert stale == [], "deck.pptx is stale: run `python course/build_deck.py` and commit it"
+
+
+def test_a_failed_audit_leaves_the_existing_deck_untouched(tmp_path, monkeypatch):
+    target = tmp_path / "deck.pptx"
+    target.write_bytes(b"the previous deck")
+    monkeypatch.setattr(
+        qa_deck, "audit_deck", lambda path: (len(build_deck.SLIDES), ["slide 1: text overflows"])
+    )
+    with pytest.raises(ValueError, match="qa_deck found issues"):
+        build_deck.build(target)
+    assert target.read_bytes() == b"the previous deck"
+    assert list(tmp_path.iterdir()) == [target]
