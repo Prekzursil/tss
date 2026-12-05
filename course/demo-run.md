@@ -1,7 +1,7 @@
 # AmbieGen — live demo runbook
 
-Everything below was executed and timed on this machine (Windows, Python 3.14.6)
-on 2026-10-16. Layout: work inside `tss/course/` (called `course-ambiegen` when
+Everything below, except the dated Python 3.15 note in §0, was executed and timed
+on this machine (Windows, Python 3.14.6) on 2026-10-16. Layout: work inside `tss/course/` (called `course-ambiegen` when
 the runs were recorded), which contains
 `AmbieGen-tool/` (the clone), `.venv/`, `runners/` (the two driver scripts) and
 `evidence/` (saved outputs).
@@ -27,13 +27,31 @@ requirements.txt pin AND pymoo 0.6.1+ stops passing the `algorithm` kwarg into
 `_evaluate`, which crashes the repo at `ambiegen/problems/robot_problem.py:23`
 (`KeyError: 'algorithm'`).
 
-**Python 3.15 — checked 2026-12-05, not run.** The same `pip install` line also
-resolves on CPython 3.15.2 (tried on Linux): `pymoo 0.6.0` builds from source
-without its compiled extensions, next to `shapely 2.2.0, pandas 3.1.2,
-numpy 2.5.5, scipy 1.18.1, matplotlib 3.11.2, descartes 1.1.0`. The optimisation
-was **not** executed on 3.15: every timing and result below is still the
-3.14.6 run of 2026-10-16. To move the demo to 3.15, build the `.venv` with it,
-re-run §1 and §2 and compare the new stats files with `evidence\`.
+**Python 3.15 — run 2026-12-05, Windows 11 Pro, CPython 3.15.2.** On the
+owner's PC (not the demo laptop), in a scratch folder laid out like `course\`:
+AmbieGen-tool cloned at `30b452f` (still the upstream HEAD), `.venv` made with
+CPython 3.15.2, then the `pip install` line above (pip 26.3): exit code 0 after
+92 s, resolving to `pymoo 0.6.0, shapely 2.2.0, pandas 3.1.2, numpy 2.5.5,
+scipy 1.18.1, matplotlib 3.11.2, descartes 1.1.0`. Every package came as a wheel
+except pymoo 0.6.0, which has none for 3.15 (cp37–cp310 only): pip built
+`pymoo-0.6.0.tar.gz`, whose `setup.py` found no Cython (`No module named
+'Cython'` → `Plain Python installation succeeded.`), so pymoo runs without
+compiled extensions, as it did in October ("Compiled modules for significant
+speedup can not be used!"). §1 and §2 then ran as written (seed 42, same budget;
+copies of the two runners wrote their output to the scratch folder instead of
+`AmbieGen-tool\` and `evidence\team\`), both with exit code 0: Demo A
+`total wall time: 46.7s` (search `44.108335 sec`; 49.8 s for the whole
+process), Demo B `total wall time: 2.6s` (search `1.823556 sec`; 5.1 s).
+Against the 3.14.6 runs every result is identical: the same 300 evaluations,
+suite fitness (best 132.083261 and 4.648772), novelty (0.436659 and 0.582946),
+`cv_min` columns (52.99 → 17.92 and 2.357 → 1.351), five test cases each and
+zero failures; the stats/conv/tcs JSON files are byte-identical apart from line
+endings. Only the timings differ (85.5 s → 46.7 s, 5.9 s → 2.6 s), and they
+come from a different PC, so they say nothing about 3.15 itself. Logs, JSON and
+versions: `evidence\py315-check\`. The presentation's figures, and every timing
+and result below, are still the 3.14.6 runs of 2026-10-16. To move the demo
+itself to 3.15, rebuild `.venv` with it on the demo laptop, re-run §1 and §2
+there and compare the output with `evidence\py315-check\`.
 
 ## 1. Demo A — built-in case study: robot maze + NSGA-II (~90 s)
 

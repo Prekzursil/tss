@@ -96,7 +96,7 @@ Both runs were made on 16 October 2026 on the demo laptop (Windows, Python 3.14.
 | `demo-script.md` | Pre-talk checklist and the minute-by-minute script of Part 2 |
 | `demo-run.md` | Setup and the two demo commands, with the expected output |
 | `research.md` | Our notes on the paper and the tool, each claim with its source |
-| `evidence/` | Raw output of the two runs: logs, statistics, test cases, images. Frozen |
+| `evidence/` | Raw output of the two October runs: logs, statistics, test cases, images. Frozen. `evidence/py315-check/`: the Python 3.15 re-run of 5 December, not used by the slides |
 | `runners/` | The two scripts that start the demos |
 | `build_presentation.py` | Generates the presentation from the evidence |
 | `qa_presentation.py`, `tests/` | Layout check and automated tests |
@@ -110,7 +110,7 @@ Both runs were made on 16 October 2026 on the demo laptop (Windows, Python 3.14.
 |---|---|
 | Open the presentation in PowerPoint on the demo laptop | Not done on the demo laptop. On 5 December 2026 it was checked in PowerPoint 2021 with the real Segoe UI and Consolas (`AI_USAGE.md`, entry 8). |
 | Decide who presents Part 1 and Part 2; rehearse with a timer | Not decided. The slides name no presenter. |
-| Runs on Python 3.15 | Not done. The evidence is from Python 3.14.6; on 3.15 only the installation was tried. Keep the demo environment as it is unless you re-run and record again. |
+| Runs on Python 3.15 | Not done on the demo laptop. On 5 December 2026 both demos ran on Python 3.15.2 on the owner's PC with the same results as in October; only the timings differ (`evidence/py315-check/`). The slides still use the Python 3.14.6 runs. Keep the demo environment as it is unless you re-run and record again. |
 
 ## 10. Questions to expect
 
@@ -153,7 +153,7 @@ AI coding agents wrote the scripts, the slides and the documents under our direc
 
 - **Folder.** The work was done in a folder called *course-ambiegen*; in the repository it is `course/`. The notes inside `evidence/` still show the old name, because evidence is never edited.
 - **Presentation.** Until 5 December the file was *deck.pptx* and its scripts *build_deck.py* and *qa_deck.py*. They are now `TSS_Course_Presentation.pptx`, `build_presentation.py` and `qa_presentation.py`. Older entries of the AI log keep the old names.
-- **Python.** The recorded runs used Python 3.14.6 on the demo laptop. The automatic checks run on Python 3.15, and the presentation file is built with it.
+- **Python.** The recorded runs used Python 3.14.6 on the demo laptop; a re-run on Python 3.15.2 on the owner's PC gave the same results (`evidence/py315-check/`). The automatic checks run on Python 3.15, and the presentation file is built with it.
 
 ## 13. AI use and sources
 
