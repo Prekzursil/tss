@@ -19,7 +19,7 @@ Paper's experiment systems under test [paper case-study sections]:
 
 ⚠️ **No "smart home" case study exists** — the phrase does not appear anywhere in the paper (checked explicitly via fetch) and the repo contains only `robot` and `vehicle` problems (`ambiegen/problems/`, `--problem` help text in `optimize.py:57`). Any course case study beyond these two must be **created by the team** (see §6).
 
-> **Addendum, 2026-12-05.** The statement above holds for the SCP 2023 tool paper and for the tool repository. The *earlier approach paper* — Humeniuk, Khomh, Antoniol, "A search-based framework for automatic generation of testing environments for cyber-physical systems", *Information and Software Technology* 149 (2022) 106936, arXiv 2203.12138, the article the tool README links to — does evaluate a third case study, a **smart thermostat**, next to the robot and the LKAS vehicle. It is not shipped in the open-source tool, so the conclusion is unchanged: a third case study has to be built by the team. The deck cites that paper as reference [2].
+> **Addendum, 2026-12-05.** The statement above holds for the SCP 2023 tool paper and for the tool repository. The *earlier approach paper* — Humeniuk, Khomh, Antoniol, "A search-based framework for automatic generation of testing environments for cyber-physical systems", *Information and Software Technology* 149 (2022) 106936, arXiv 2203.12138, the article the tool README links to — does evaluate a third case study, a **smart thermostat**, next to the robot and the LKAS vehicle. It is not shipped in the open-source tool, so the conclusion is unchanged: a third case study has to be built by the team. The presentation cites that paper as reference [2].
 
 ## 2. Search algorithm (exact)
 
@@ -58,7 +58,7 @@ Variable-length solutions are supported (one-point crossover works across length
 ## 4. Reported results (paper)
 
 - Budget: **30 runs**, **2-hour time budget per run**; NSGA-II pop 150 × 200 gens vs random search [paper].
-  *Addendum, 2026-12-05:* on re-reading §3, the paper states the two-hour generation budget and the 30 repetitions, but not the population size used in these two experiments; "150 × 200, suite of 30" is its *example* configuration in §2.3. The deck therefore quotes the budget and the repetitions for the results and labels 150 × 200 as the paper's example configuration.
+  *Addendum, 2026-12-05:* on re-reading §3, the paper states the two-hour generation budget and the 30 repetitions, but not the population size used in these two experiments; "150 × 200, suite of 30" is its *example* configuration in §2.3. The presentation therefore quotes the budget and the repetitions for the results and labels 150 × 200 as the paper's example configuration.
 - **Robot**: "On average, AmbieGen detected **9 failures** in two hours, compared to **2 failures** for random search" [paper].
 - **LKAS (BeamNG, SBST'22 pipeline)**: "AmbieGen and Frenetic on average produced almost the same number of failures (**14**), while Random Search produced an average of **9** failures" [paper]. AmbieGen is "the winner of SBST 2022 tool competition" (most diverse fault-revealing scenarios under a limited time budget) [paper].
 
@@ -91,7 +91,7 @@ for the shipped LKAS SUT** — runtime reconfiguration of `vehicle_env` plus one
 subclass tightening the failure threshold — **not a brand-new SUT built via the
 4-class recipe above**. This was a deliberate scope choice for the bounded
 session; the new-SUT path is fully mapped in this section and listed under "if
-we had more time" on slide 18 of the deck. A strict reading of "implement a new
+we had more time" on slide 18 of the presentation. A strict reading of "implement a new
 system under test" would require the 4-class route; our claim is the narrower
 and explicitly labeled one: a new *scenario* (geometry + failure criterion)
 for the built-in vehicle problem, with zero repo files modified.
@@ -129,6 +129,6 @@ Not run by me (stated as such): the fully pinned install on Python ≤3.11 — I
 ## 8. Source index
 
 - Paper abs: https://arxiv.org/abs/2301.01234 · full HTML: https://arxiv.org/html/2301.01234 (sections cited above)
-- Added 2026-12-05 (bibliography of the deck, slide 19): approach paper — *Information and Software Technology* 149 (2022) 106936, doi 10.1016/j.infsof.2022.106936, arXiv 2203.12138 · competition entry — "AmbieGen tool at the SBST 2022 tool competition", Proc. 15th Workshop on Search-Based Software Testing, pp. 43–46, doi 10.1145/3526072.3527531 · competition report — Gambi, Jahangirova, Riccio, Zampetti, "SBST tool competition 2022", same proceedings, pp. 25–32, doi 10.1145/3526072.3527538 · pymoo — Blank & Deb, *IEEE Access* 8 (2020) 89497–89509 · NSGA-II — Deb, Pratap, Agarwal, Meyarivan, *IEEE Trans. Evolutionary Computation* 6(2) (2002) 182–197
+- Added 2026-12-05 (bibliography of the presentation, slide 19): approach paper — *Information and Software Technology* 149 (2022) 106936, doi 10.1016/j.infsof.2022.106936, arXiv 2203.12138 · competition entry — "AmbieGen tool at the SBST 2022 tool competition", Proc. 15th Workshop on Search-Based Software Testing, pp. 43–46, doi 10.1145/3526072.3527531 · competition report — Gambi, Jahangirova, Riccio, Zampetti, "SBST tool competition 2022", same proceedings, pp. 25–32, doi 10.1145/3526072.3527538 · pymoo — Blank & Deb, *IEEE Access* 8 (2020) 89497–89509 · NSGA-II — Deb, Pratap, Agarwal, Meyarivan, *IEEE Trans. Evolutionary Computation* 6(2) (2002) 182–197
 - README.md sections: Installation, Usage, Options and parameters, Representation of the test cases, Adding a new problem, License
 - Code (local clone `AmbieGen-tool/`): `optimize.py`, `config.py`, `compare.py`, `demo.py`, `requirements.txt`, `ambiegen/__init__.py`, `ambiegen/problems/{robot,vehicle}_problem.py`, `ambiegen/solutions/{robot,vehicle}_solution.py`, `ambiegen/samplers/*`, `ambiegen/search_operators/*`, `ambiegen/utils/{vehicle_evaluate,kinematic_model,lane_controller,a_star,get_stats,get_test_suite}.py`

@@ -1,6 +1,7 @@
 # AmbieGen (Topic 4) — minute-by-minute demo script
 
-Companion to `demo-run.md` (the verified runbook), `deck.pptx` (20 slides) and
+Companion to `demo-run.md` (the verified runbook), `TSS_Course_Presentation.pptx`
+(20 slides) and
 `research.md`. Talk format: **2 students × 10 minutes**; all demo action sits in
 **Part 2, minutes 10:00–17:00**. Every run command below is copied
 **verbatim from `demo-run.md`**; every expected number is copied from the actual
@@ -12,16 +13,16 @@ logs in `evidence/` (measured on this machine, 2026-10-16).
 
 | # | Check | How |
 |---|-------|-----|
-| 1 | Terminal open in the right folder | `cd tss\course-ambiegen` |
+| 1 | Terminal open in the right folder | `cd tss\course` |
 | 2 | venv alive, correct pymoo pin (must print `0.6.0`) | `.venv\Scripts\python.exe -c "import pymoo; print(pymoo.__version__)"` |
 | 3 | Fallback images pre-open in Explorer | folder `evidence\builtin\16-10-2026_tc_images_nsga2\run0` |
-| 4 | Deck open at slide 14 (Demo A pointer) | `deck.pptx` |
+| 4 | Presentation open at slide 14 (Demo A pointer) | `TSS_Course_Presentation.pptx` |
 
 If the venv is broken, rebuild it once with the runbook's own setup block
 (`demo-run.md` §0, ~2 min — do this **before** the talk, never live):
 
 ```bat
-cd tss\course-ambiegen
+cd tss\course
 git clone https://github.com/swat-lab-optimization/AmbieGen-tool AmbieGen-tool
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install pymoo==0.6.0 shapely pandas numpy scipy matplotlib descartes
@@ -55,7 +56,7 @@ python -m venv .venv
 Type exactly (from `demo-run.md` §1):
 
 ```bat
-cd tss\course-ambiegen
+cd tss\course
 .venv\Scripts\python.exe runners\run_builtin_robot.py
 ```
 
