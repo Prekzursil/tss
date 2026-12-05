@@ -58,7 +58,7 @@ Both runs were made on 16 October 2026 on the demo laptop (Windows, Python 3.14.
 |---|---|
 | 16 Oct 2026 | Research notes written and checked against the paper and the tool's code. Environment set up. Both runs recorded. First version of the presentation, the demo runbook and the demo script; a review round fixed five findings. Done with an AI coding agent (ZCode, GLM model). |
 | 31 Oct 2026 | The repository was put under the owner's quality rules: every change goes through a pull request and must pass the tests with full coverage, style and type checks, security scans and CodeQL. |
-| 5 Dec 2026 | Presentation rebuilt with Claude: new design, speaker notes with minute marks on every slide, every figure of our runs read from the evidence when the file is generated, two factual corrections (section 5), presenter labels removed and the two team members named on the cover. Tests added for the generator. The checks now also run on Python 3.15. The file called “deck” was renamed “presentation”. This document was added. Merged pull requests: #27, #28, #30, the dependency updates #25 and #26, and the one that added this document. Open: #29 (section 9). |
+| 5 Dec 2026 | Presentation rebuilt with Claude: new design, speaker notes with minute marks on every slide, every figure of our runs read from the evidence when the file is generated, two factual corrections (section 5), presenter labels removed and the two team members named on the cover. Tests added for the generator. The checks now also run on Python 3.15. The file called “deck” was renamed “presentation”. This document was added. Merged pull requests: #27, #28, #30, #31 and the dependency updates #25 and #26. Later, pull request #29 moved all checks to Python 3.15. |
 
 ## 5. Two corrections to remember when answering questions
 
@@ -110,7 +110,6 @@ Both runs were made on 16 October 2026 on the demo laptop (Windows, Python 3.14.
 |---|---|
 | Open the presentation in PowerPoint on the demo laptop | Not done. It was checked only with LibreOffice and substitute fonts; the real fonts are Segoe UI and Consolas. |
 | Decide who presents Part 1 and Part 2; rehearse with a timer | Not decided. The slides name no presenter. |
-| Checks on Python 3.15 only | Prepared as pull request #29. It waits for a change to the list of required checks, which the owner keeps outside this repository (quality-zero-platform). |
 | Runs on Python 3.15 | Not done. The evidence is from Python 3.14.6; on 3.15 only the installation was tried. Keep the demo environment as it is unless you re-run and record again. |
 
 ## 10. Questions to expect
@@ -154,7 +153,7 @@ AI coding agents wrote the scripts, the slides and the documents under our direc
 
 - **Folder.** The work was done in a folder called *course-ambiegen*; in the repository it is `course/`. The notes inside `evidence/` still show the old name, because evidence is never edited.
 - **Presentation.** Until 5 December the file was *deck.pptx* and its scripts *build_deck.py* and *qa_deck.py*. They are now `TSS_Course_Presentation.pptx`, `build_presentation.py` and `qa_presentation.py`. Older entries of the AI log keep the old names.
-- **Python.** The recorded runs used Python 3.14.6 on the demo laptop. The automatic checks run on 3.10, 3.12 and 3.15. The presentation file is built with 3.15.
+- **Python.** The recorded runs used Python 3.14.6 on the demo laptop. The automatic checks run on Python 3.15, and the presentation file is built with it.
 
 ## 13. AI use and sources
 
