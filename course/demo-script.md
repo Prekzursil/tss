@@ -2,7 +2,7 @@
 
 Companion to `demo-run.md` (the verified runbook), `deck.pptx` (20 slides) and
 `research.md`. Talk format: **2 students × 10 minutes**; all demo action sits in
-**Part 2 (Presenter 2), minutes 10:00–17:00**. Every run command below is copied
+**Part 2, minutes 10:00–17:00**. Every run command below is copied
 **verbatim from `demo-run.md`**; every expected number is copied from the actual
 logs in `evidence/` (measured on this machine, 2026-10-16).
 
@@ -36,7 +36,7 @@ python -m venv .venv
 
 ---
 
-## 1. Minute-by-minute (Part 2, Presenter 2)
+## 1. Minute-by-minute (Part 2)
 
 | Clock | Slide | What happens |
 |-------|-------|--------------|

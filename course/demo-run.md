@@ -26,6 +26,14 @@ requirements.txt pin AND pymoo 0.6.1+ stops passing the `algorithm` kwarg into
 `_evaluate`, which crashes the repo at `ambiegen/problems/robot_problem.py:23`
 (`KeyError: 'algorithm'`).
 
+**Python 3.15 — checked 2026-12-05, not run.** The same `pip install` line also
+resolves on CPython 3.15.2 (tried on Linux): `pymoo 0.6.0` builds from source
+without its compiled extensions, next to `shapely 2.2.0, pandas 3.1.2,
+numpy 2.5.5, scipy 1.18.1, matplotlib 3.11.2, descartes 1.1.0`. The optimisation
+was **not** executed on 3.15: every timing and result below is still the
+3.14.6 run of 2026-10-16. To move the demo to 3.15, build the `.venv` with it,
+re-run §1 and §2 and compare the new stats files with `evidence\`.
+
 ## 1. Demo A — built-in case study: robot maze + NSGA-II (~90 s)
 
 ```bat
