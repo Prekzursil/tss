@@ -1,0 +1,75 @@
+Python 3.15 check of the AmbieGen demos: environment (2026-12-05)
+
+Machine      Windows 11 Pro 10.0.26220, Intel Core i7-6700 (4 cores, 8 threads), 15.9 GB RAM - the owner's PC,
+             not the demo laptop of the October runs
+Interpreter  CPython 3.15.2 (main, Nov 11 2026, 00:22:41) [MSC v.1951 64 bit (AMD64)]
+             (uv-managed CPython 3.15.2; venv made with: python -m venv .venv)
+pip          pip 26.3 (python 3.15)
+AmbieGen     swat-lab-optimization/AmbieGen-tool at 30b452f802e4caa8983bce9dbe4a8d8071763d95 (2023-07-20, "Updating readme"), unmodified
+
+Install      .venv\Scripts\python.exe -m pip install -v pymoo==0.6.0 shapely pandas numpy scipy matplotlib descartes
+             (the demo-run.md section 0 line; -v only to keep the build output) -> exit code 0, 92.3 s
+pymoo        PyPI has no cp315 wheel for pymoo 0.6.0 (its wheels are cp37-cp310 only), so pip built
+             pymoo-0.6.0.tar.gz with setuptools 84.2.1. Its setup.py found no Cython in the build
+             environment and fell back to plain Python, verbatim from the build output:
+               ModuleNotFoundError: No module named 'Cython'
+               WARNING: Compilation Failed.
+               Plain Python installation succeeded.
+               Created wheel for pymoo: filename=pymoo-0.6.0-py3-none-any.whl size=320827
+             -> pure-Python pymoo, no compiled extensions (pymoo 0.6.0, is_compiled() = False); at run time it
+             prints "Compiled modules for significant speedup can not be used!" as in the October logs.
+Others       every other package was a wheel from PyPI (cp315-cp315-win_amd64, or pure-Python py3).
+
+Installed distributions and wheel tags:
+  about-time==4.2.1  [py3-none-any]
+  alive-progress==3.3.0  [py3-none-any]
+  autograd==1.9.1  [py3-none-any]
+  cma==3.2.2  [py2-none-any, py3-none-any]
+  contourpy==1.4.0  [cp315-cp315-win_amd64]
+  cycler==0.12.1  [py3-none-any]
+  Deprecated==3.0.1  [py3-none-any]
+  descartes==1.1.0  [py3-none-any]
+  dill==0.4.1  [py3-none-any]
+  fonttools==4.69.1  [cp315-cp315-win_amd64]
+  graphemeu==0.7.2  [py3-none-any]
+  kiwisolver==1.5.1  [cp315-cp315-win_amd64]
+  matplotlib==3.11.2  [cp315-cp315-win_amd64]
+  numpy==2.5.5  [cp315-cp315-win_amd64]
+  packaging==26.4  [py3-none-any]
+  pandas==3.1.2  [cp315-cp315-win_amd64]
+  pillow==13.0.0  [cp315-cp315-win_amd64]
+  pip==26.3  [py3-none-any]
+  pymoo==0.6.0  [py3-none-any]
+  pyparsing==3.3.3  [py3-none-any]
+  python-dateutil==4.0.0  [py3-none-any]
+  scipy==1.18.1  [cp315-cp315-win_amd64]
+  shapely==2.2.0  [cp315-cp315-win_amd64]
+  tzdata==2026.6  [py2-none-any, py3-none-any]
+  wrapt==2.5.2  [cp315-cp315-win_amd64]
+
+pip freeze --all:
+  about-time==4.2.1
+  alive-progress==3.3.0
+  autograd==1.9.1
+  cma==3.2.2
+  contourpy==1.4.0
+  cycler==0.12.1
+  Deprecated==3.0.1
+  descartes==1.1.0
+  dill==0.4.1
+  fonttools==4.69.1
+  graphemeu==0.7.2
+  kiwisolver==1.5.1
+  matplotlib==3.11.2
+  numpy==2.5.5
+  packaging==26.4
+  pandas==3.1.2
+  pillow==13.0.0
+  pip==26.3
+  pymoo==0.6.0
+  pyparsing==3.3.3
+  python-dateutil==4.0.0
+  scipy==1.18.1
+  shapely==2.2.0
+  tzdata==2026.6
+  wrapt==2.5.2

@@ -1,0 +1,41 @@
+October evidence: course/evidence/{builtin,team} (16-10-2026, CPython 3.14.6)
+Re-run:           course/evidence/py315-check/{builtin,team} (05-12-2026, CPython 3.15.2)
+Figures read with build_presentation.load_run, as the presentation reads them.
+
+== builtin (Demo A, robot) ==
+  seed     identical 42 vs 42
+  evals    identical 300 vs 300 evaluations, 15 points
+  fitness  identical suite [132.083261, 126.911688, 126.911688, 121.254834, 120.669048]
+  novelty  identical 0.43665915398200317 vs 0.43665915398200317
+  best     identical best per generation, last 132.0832611206852 vs 132.0832611206852
+  cv_min   identical 52.98781 -> 17.91674 vs 52.98781 -> 17.91674
+  tcs      identical 5 genomes
+  failures revealed (suite fitness > 150): 0 vs 0
+  search_s differs   68.831517 s (Oct, 3.14.6) vs 44.108335 s (Dec, 3.15.2): -24.7 s (64 %)
+  wall_s   differs   85.5 s (Oct, 3.14.6) vs 46.7 s (Dec, 3.15.2): -38.8 s (55 %)
+  bytes    identical 05-12-2026_stats_nsga2/05-12-2026-stats.json vs 16-10-2026_stats_nsga2/16-10-2026-stats.json (line endings normalised)
+  bytes    identical 05-12-2026_stats_nsga2/05-12-2026-conv.json vs 16-10-2026_stats_nsga2/16-10-2026-conv.json (line endings normalised)
+  bytes    identical 05-12-2026_tcs_nsga2/05-12-2026-tcs.json vs 16-10-2026_tcs_nsga2/16-10-2026-tcs.json (line endings normalised)
+  run_log  identical 41 lines after masking timestamps, dates, 'Execution time' and 'total wall time'
+  images   5 PNGs (not committed): 5/5 byte-identical, 5/5 pixel-identical
+
+== team (Demo B, Mountain Pass) ==
+team_scenario_config.json: parsed identical
+  seed     identical 42 vs 42
+  evals    identical 300 vs 300 evaluations, 15 points
+  fitness  identical suite [4.648772, 4.38215, 4.147115, 4.139642, 4.139642]
+  novelty  identical 0.5829459429459429 vs 0.5829459429459429
+  best     identical best per generation, last 4.648772108961136 vs 4.648772108961136
+  cv_min   identical 2.3572556687 -> 1.351227891 vs 2.3572556687 -> 1.351227891
+  tcs      identical 5 genomes
+  failures revealed (suite fitness > 6): 0 vs 0
+  search_s differs   3.371929 s (Oct, 3.14.6) vs 1.823556 s (Dec, 3.15.2): -1.5 s (54 %)
+  wall_s   differs   5.9 s (Oct, 3.14.6) vs 2.6 s (Dec, 3.15.2): -3.3 s (44 %)
+  bytes    identical 05-12-2026_team_stats_nsga2/05-12-2026-stats.json vs 16-10-2026_team_stats_nsga2/16-10-2026-stats.json (line endings normalised)
+  bytes    identical 05-12-2026_team_stats_nsga2/05-12-2026-conv.json vs 16-10-2026_team_stats_nsga2/16-10-2026-conv.json (line endings normalised)
+  bytes    identical 05-12-2026_team_tcs_nsga2/05-12-2026-tcs.json vs 16-10-2026_team_tcs_nsga2/16-10-2026-tcs.json (line endings normalised)
+  bytes    identical team_scenario_config.json (line endings normalised)
+  run_log  identical 41 lines after masking timestamps, dates, 'Execution time' and 'total wall time'
+  images   5 PNGs (not committed): 5/5 byte-identical, 5/5 pixel-identical
+
+verify_geometry (the slide drawings' consistency check) passes on the re-run too.
