@@ -1142,13 +1142,19 @@ def slide_01_cover(deck: Deck) -> None:
         "AmbieGen",
         "Search-based test generation for autonomous systems",
         [
-            "[0:00] Welcome. Course topic 4: automatic, search-based test generation "
-            "for autonomous systems with AmbieGen.",
-            "The picture on the right is not decoration. It is test case 0 of our own run: the "
-            "seven triples in the chips are the whole test, and the tool turned them into this road. "
-            "The red tick is where the simulated car drifted furthest from the centre-line.",
-            "Plan: part 1 covers the problem, the framework and the method (10 minutes); part 2 "
-            "covers the paper's results, two case studies run live, and what we learned.",
+            (
+                "[0:00] Welcome. Course topic 4: automatic, search-based test generation "
+                "for autonomous systems with AmbieGen."
+            ),
+            (
+                "The picture on the right is not decoration. It is test case 0 of our own run: the "
+                "seven triples in the chips are the whole test, and the tool turned them into this road. "
+                "The red tick is where the simulated car drifted furthest from the centre-line."
+            ),
+            (
+                "Plan: part 1 covers the problem, the framework and the method (10 minutes); part 2 "
+                "covers the paper's results, two case studies run live, and what we learned."
+            ),
         ],
     )
     shapes = slide.shapes
@@ -1227,11 +1233,15 @@ def slide_02_agenda(deck: Deck) -> None:
         "From the testing problem to a live demo",
         [
             "[0:40] Twenty minutes, two halves. The bar is the clock of the talk.",
-            "Part 1 is theory: the problem, the idea, how a test is encoded, how it is scored and "
-            "how the search works. Part 2 is practice: the paper's numbers, then two live runs - "
-            "demo A at minute 11 takes about 86 seconds, demo B at minute 15 about 6 seconds.",
-            "House rule for the whole deck: every number comes from the paper, from the tool's "
-            "source code with file and line, or from our own logged runs in the evidence folder.",
+            (
+                "Part 1 is theory: the problem, the idea, how a test is encoded, how it is scored and "
+                "how the search works. Part 2 is practice: the paper's numbers, then two live runs - "
+                "demo A at minute 11 takes about 86 seconds, demo B at minute 15 about 6 seconds."
+            ),
+            (
+                "House rule for the whole deck: every number comes from the paper, from the tool's "
+                "source code with file and line, or from our own logged runs in the evidence folder."
+            ),
         ],
         source="Every claim in this deck is backed by an artifact: the paper, the tool's code "
         "(file:line) or our logged runs in evidence/.",
@@ -1331,10 +1341,14 @@ def slide_03_part_one(deck: Deck) -> None:
         "How AmbieGen works",
         "The problem, the framework and the method behind the search",
         [
-            "[1:20] Part 1, about ten minutes: why testing autonomous systems is "
-            "hard, the idea behind AmbieGen, and how a test, a fitness and a search are defined.",
-            "The maze is test case 0 of the built-in robot study we ran: the walls come from the "
-            "genome, the amber line is the path the robot is forced to take.",
+            (
+                "[1:20] Part 1, about ten minutes: why testing autonomous systems is "
+                "hard, the idea behind AmbieGen, and how a test, a fitness and a search are defined."
+            ),
+            (
+                "The maze is test case 0 of the built-in robot study we ran: the walls come from the "
+                "genome, the amber line is the path the robot is forced to take."
+            ),
         ],
     )
     draw_maze(
@@ -1364,15 +1378,21 @@ def slide_04_problem(deck: Deck) -> None:
         "PART 1 · THE PROBLEM",
         "Failures hide in a huge scenario space",
         [
-            "[1:40] An autonomous system is tested in a simulator, scenario by "
-            "scenario. A scenario is an environment: a road shape, an obstacle layout.",
-            "Three facts make this hard. One: the space of scenarios is far too large to simulate "
-            "exhaustively - the paper's starting point. Two: the scenarios that actually break the "
-            "system are rare - in the paper random search reveals 2 robot failures in two hours on "
-            "average, the guided search 9. Three: writing such scenarios by hand is tedious and biased towards "
-            "the typical cases.",
-            "The figure is an illustration, not data: many candidate scenarios, very few that "
-            "reveal a failure.",
+            (
+                "[1:40] An autonomous system is tested in a simulator, scenario by "
+                "scenario. A scenario is an environment: a road shape, an obstacle layout."
+            ),
+            (
+                "Three facts make this hard. One: the space of scenarios is far too large to simulate "
+                "exhaustively - the paper's starting point. Two: the scenarios that actually break the "
+                "system are rare - in the paper random search reveals 2 robot failures in two hours on "
+                "average, the guided search 9. Three: writing such scenarios by hand is tedious and biased towards "
+                "the typical cases."
+            ),
+            (
+                "The figure is an illustration, not data: many candidate scenarios, very few that "
+                "reveal a failure."
+            ),
             "AmbieGen's answer is the sentence at the bottom - the rest of part 1 unpacks it.",
         ],
         source="Humeniuk, Khomh, Antoniol, Science of Computer Programming 230 (2023) — abstract and §3.",
@@ -1432,8 +1452,10 @@ def slide_04_problem(deck: Deck) -> None:
         (M, 5.72, CW, 0.82),
         [
             ("AmbieGen's answer: ", {"bold": True, "color": AMBER_DEEP}),
-            "let an evolutionary search explore the space, and score every candidate on a fast, "
-            "simplified model of the system.",
+            (
+                "let an evolutionary search explore the space, and score every candidate on a fast, "
+                "simplified model of the system."
+            ),
         ],
         size=16,
     )
@@ -1446,19 +1468,27 @@ def slide_05_idea(deck: Deck) -> None:
         "PART 1 · THE IDEA",
         "Evolve scenarios against a cheap model",
         [
-            "[2:50] This is the whole method on one slide. Start from random but "
-            "valid scenarios. Run each one on a simplified model of the system - a kinematic car "
-            "following way-points, or an A* planner in a maze. Score it: how close to a failure, "
-            "and how different from the best ones. Let NSGA-II select, recombine and mutate. Repeat.",
-            "Vocabulary: model-in-the-loop testing means exercising a model of the system in a "
-            "simulator. AmbieGen generates the scenarios for that stage - and inside its own search "
-            "it goes one step cheaper: a simplified model stands in for the simulator, and only the "
-            "final suite is run in the real one.",
-            f"Our own timing shows why this matters: {evaluations} evaluations took "
-            f"{robot['search_s']:.1f} s for the robot and {team['search_s']:.1f} s for the vehicle "
-            "on a laptop (search time from the run logs, without image rendering).",
-            "If asked: in the paper the generated scenarios are then executed in Player/Stage and "
-            "BeamNG.tech, and the failures counted there.",
+            (
+                "[2:50] This is the whole method on one slide. Start from random but "
+                "valid scenarios. Run each one on a simplified model of the system - a kinematic car "
+                "following way-points, or an A* planner in a maze. Score it: how close to a failure, "
+                "and how different from the best ones. Let NSGA-II select, recombine and mutate. Repeat."
+            ),
+            (
+                "Vocabulary: model-in-the-loop testing means exercising a model of the system in a "
+                "simulator. AmbieGen generates the scenarios for that stage - and inside its own search "
+                "it goes one step cheaper: a simplified model stands in for the simulator, and only the "
+                "final suite is run in the real one."
+            ),
+            (
+                f"Our own timing shows why this matters: {evaluations} evaluations took "
+                f"{robot['search_s']:.1f} s for the robot and {team['search_s']:.1f} s for the vehicle "
+                "on a laptop (search time from the run logs, without image rendering)."
+            ),
+            (
+                "If asked: in the paper the generated scenarios are then executed in Player/Stage and "
+                "BeamNG.tech, and the failures counted there."
+            ),
         ],
         source="Paper §2–§3 · timings: evidence/builtin/run_log.txt and evidence/team/run_log.txt.",
     )
@@ -1548,19 +1578,27 @@ def slide_06_framework(deck: Deck) -> None:
         "PART 1 · THE FRAMEWORK",
         "AmbieGen: a modular tool built on Pymoo",
         [
-            "[4:00] The tool is a thin, modular layer over Pymoo, the Python "
-            "optimisation library. Pymoo supplies the algorithms; AmbieGen supplies everything that "
-            "is specific to testing.",
-            "To support a new system under test you implement four classes: a Problem (objectives "
-            "and the failure constraint), a Sampling (the first population), Crossover and Mutation "
-            "(the search operators) and a Solution (fitness, novelty, image). Two systems ship: the "
-            "robot maze and the lane-keeping vehicle.",
-            "Lineage on the right: the approach was published in 2022 with three case studies - "
-            "a smart thermostat, the robot and the vehicle; the same year the tool won the "
-            "cyber-physical track of the SBST tool competition; the 2023 tool paper is our main "
-            "source. The open-source tool ships only the robot and the vehicle.",
-            "If asked about the smart thermostat: it is in the 2022 approach paper [2], not in the "
-            "tool repository - which is why our team case study builds on the vehicle.",
+            (
+                "[4:00] The tool is a thin, modular layer over Pymoo, the Python "
+                "optimisation library. Pymoo supplies the algorithms; AmbieGen supplies everything that "
+                "is specific to testing."
+            ),
+            (
+                "To support a new system under test you implement four classes: a Problem (objectives "
+                "and the failure constraint), a Sampling (the first population), Crossover and Mutation "
+                "(the search operators) and a Solution (fitness, novelty, image). Two systems ship: the "
+                "robot maze and the lane-keeping vehicle."
+            ),
+            (
+                "Lineage on the right: the approach was published in 2022 with three case studies - "
+                "a smart thermostat, the robot and the vehicle; the same year the tool won the "
+                "cyber-physical track of the SBST tool competition; the 2023 tool paper is our main "
+                "source. The open-source tool ships only the robot and the vehicle."
+            ),
+            (
+                "If asked about the smart thermostat: it is in the 2022 approach paper [2], not in the "
+                "tool repository - which is why our team case study builds on the vehicle."
+            ),
         ],
         source="Tool README (“Adding a new problem”) · ambiegen/__init__.py:1-9 · references [1]–[3] on slide 19.",
     )
@@ -1672,18 +1710,26 @@ def slide_07_representation(deck: Deck) -> None:
         "PART 1 · TEST REPRESENTATION",
         "A test case is a list of map elements",
         [
-            "[5:00] The key design decision: a test case is just a list of small "
-            "elements, each a triple of integers. Both drawings are real - they are test case 0 of "
-            "our two runs, redrawn from the saved genomes.",
-            f"Robot: an element is [type, size, x]. Type 0 is a horizontal wall, 1 a vertical one. "
-            f"Element number n sits in map row n, so a genome has {len(maze)} elements - one wall per "
-            f"row of the 40 by 40 map. Element {marked} here is {genome(maze[marked - 1])}: "
-            f"a {describe_wall(maze[marked - 1])} - the amber wall.",
-            "Vehicle: an element is [type, length, angle]. Type 0 is a straight, 1 a right turn, "
-            "2 a left turn. Our test case 0 opens with a 75 degree right and a 76 degree left turn. "
-            "A straight ignores its angle field, which is why segment 4 still carries a 76.",
-            f"Vehicle genomes vary in length - {lengths[0]} to {lengths[-1]} segments in our suite - "
-            "because a road ends when it reaches the map border.",
+            (
+                "[5:00] The key design decision: a test case is just a list of small "
+                "elements, each a triple of integers. Both drawings are real - they are test case 0 of "
+                "our two runs, redrawn from the saved genomes."
+            ),
+            (
+                f"Robot: an element is [type, size, x]. Type 0 is a horizontal wall, 1 a vertical one. "
+                f"Element number n sits in map row n, so a genome has {len(maze)} elements - one wall per "
+                f"row of the 40 by 40 map. Element {marked} here is {genome(maze[marked - 1])}: "
+                f"a {describe_wall(maze[marked - 1])} - the amber wall."
+            ),
+            (
+                "Vehicle: an element is [type, length, angle]. Type 0 is a straight, 1 a right turn, "
+                "2 a left turn. Our test case 0 opens with a 75 degree right and a 76 degree left turn. "
+                "A straight ignores its angle field, which is why segment 4 still carries a 76."
+            ),
+            (
+                f"Vehicle genomes vary in length - {lengths[0]} to {lengths[-1]} segments in our suite - "
+                "because a road ends when it reaches the map border."
+            ),
         ],
         source="Tool README (“Representation of the test cases”) · robot_map.py:44-102 · genomes: "
         "evidence/builtin and evidence/team, test case 0.",
@@ -1851,16 +1897,24 @@ def slide_08_algorithms(deck: Deck) -> None:
         "PART 1 · THE SEARCH",
         "Three algorithms, one Pymoo core",
         [
-            "[6:10] The tool registers three Pymoo algorithms under three keys. "
-            "Random search is the baseline. The genetic algorithm optimises one objective, the "
-            "fault-revealing fitness. NSGA-II, the default, optimises two: fitness and novelty.",
-            "One implementation detail matters when you read the logs: Pymoo minimises, so the "
-            "tool stores both objectives negated. A fitness of minus 132 means a path of length 132.",
-            "The command at the bottom is the real interface. Note the flag: the README example "
-            "says --algo, but that flag does not exist - the parser defines --algorithm. We checked "
-            "it with --help and in optimize.py, line 58.",
-            "If asked what NSGA-II adds: non-dominated sorting plus crowding distance, so it "
-            "keeps a whole front of trade-offs between the two objectives instead of one winner.",
+            (
+                "[6:10] The tool registers three Pymoo algorithms under three keys. "
+                "Random search is the baseline. The genetic algorithm optimises one objective, the "
+                "fault-revealing fitness. NSGA-II, the default, optimises two: fitness and novelty."
+            ),
+            (
+                "One implementation detail matters when you read the logs: Pymoo minimises, so the "
+                "tool stores both objectives negated. A fitness of minus 132 means a path of length 132."
+            ),
+            (
+                "The command at the bottom is the real interface. Note the flag: the README example "
+                "says --algo, but that flag does not exist - the parser defines --algorithm. We checked "
+                "it with --help and in optimize.py, line 58."
+            ),
+            (
+                "If asked what NSGA-II adds: non-dominated sorting plus crowding distance, so it "
+                "keeps a whole front of trade-offs between the two objectives instead of one winner."
+            ),
         ],
         source="ambiegen/__init__.py:1-9 (registry) · optimize.py:57-62 (flags) · optimize.py:86-120 (wiring).",
     )
@@ -1979,19 +2033,27 @@ def slide_09_fitness(deck: Deck) -> None:
         "PART 1 · OBJECTIVE 1",
         "Fitness: how badly the model misbehaves",
         [
-            "[7:00] Objective one asks: how close does this scenario bring the "
-            "system to a failure - measured on the simplified model.",
-            "Robot: the genome is turned into walls, then an A* planner finds the shortest route "
-            "from the bottom-left to the top-right corner. Fitness is the length of that route - a "
-            f"longer forced detour is a harder maze. This is our test case 0: {robot['fitness'][0]:.1f}. "
-            "The tool calls a maze fault-revealing when the path exceeds 150.",
-            "Vehicle: the road is interpolated into way-points, a kinematic car model with a "
-            "way-point-following controller drives it, and fitness is the largest distance between "
-            f"the car and the nearest way-point. Our test case 0: {team['fitness'][0]:.2f} - the red "
-            "tick. The shipped failure bar is 5; our team scenario raises it to "
-            f"{bar['failure_threshold']}.",
-            "If asked about edge cases: an invalid road gets fitness 0; if the car's path crosses "
-            "itself the per-step distance is capped at 3; the first 7 control steps are not counted.",
+            (
+                "[7:00] Objective one asks: how close does this scenario bring the "
+                "system to a failure - measured on the simplified model."
+            ),
+            (
+                "Robot: the genome is turned into walls, then an A* planner finds the shortest route "
+                "from the bottom-left to the top-right corner. Fitness is the length of that route - a "
+                f"longer forced detour is a harder maze. This is our test case 0: {robot['fitness'][0]:.1f}. "
+                "The tool calls a maze fault-revealing when the path exceeds 150."
+            ),
+            (
+                "Vehicle: the road is interpolated into way-points, a kinematic car model with a "
+                "way-point-following controller drives it, and fitness is the largest distance between "
+                f"the car and the nearest way-point. Our test case 0: {team['fitness'][0]:.2f} - the red "
+                "tick. The shipped failure bar is 5; our team scenario raises it to "
+                f"{bar['failure_threshold']}."
+            ),
+            (
+                "If asked about edge cases: an invalid road gets fitness 0; if the car's path crosses "
+                "itself the per-step distance is capped at 3; the first 7 control steps are not counted."
+            ),
         ],
         source="robot_solution.py:34-58 · robot_problem.py:43 · vehicle_evaluate.py:99-163 · vehicle_problem.py:64 · "
         "drawings: test case 0 of each run.",
@@ -2006,8 +2068,10 @@ def slide_09_fitness(deck: Deck) -> None:
         (M, TOP + panel_h + 0.14, CW, BOTTOM - TOP - panel_h - 0.14),
         [
             ("From fitness to verdict: ", {"bold": True, "color": AMBER_DEEP}),
-            "the constraint G = 150 − path (robot) or G = 5 − deviation (vehicle) must reach 0 or less. "
-            "The log's cv_min is the smallest G in the population.",
+            (
+                "the constraint G = 150 − path (robot) or G = 5 − deviation (vehicle) must reach 0 or less. "
+                "The log's cv_min is the smallest G in the population."
+            ),
         ],
         size=14.5,
     )
@@ -2149,18 +2213,26 @@ def slide_10_novelty(deck: Deck) -> None:
         "PART 1 · OBJECTIVE 2",
         "Novelty keeps the test suite diverse",
         [
-            "[8:10] If we only maximised fitness, the suite would be ten copies of "
-            "the same nasty scenario. Objective two rewards being different.",
-            "Novelty of two tests is a Jaccard-style distance on their genomes: one minus the "
-            "share of matching elements. Two elements match when they sit at the same position, have "
-            "the same type and a near-equal value - within 5 for the vehicle, within 2 for the robot.",
-            f"Worked example with two real tests of our suite: {len(same)} of 7 positions match, so "
-            f"novelty is 1 - {len(same)}/({len(a)}+{len(b)}-{len(same)}) = {value:.2f}. Averaging all "
-            f"{pairs} pairs of the suite gives {team['novelty']:.3f} - exactly the 'average diversity' "
-            "the tool logged. We recomputed it from the saved genomes.",
-            "Inside the search, an individual's novelty is its mean distance to the first five "
-            "solutions of the current population - the paper describes them as the five best - and "
-            "near-duplicates with novelty below 0.2 are removed from the population.",
+            (
+                "[8:10] If we only maximised fitness, the suite would be ten copies of "
+                "the same nasty scenario. Objective two rewards being different."
+            ),
+            (
+                "Novelty of two tests is a Jaccard-style distance on their genomes: one minus the "
+                "share of matching elements. Two elements match when they sit at the same position, have "
+                "the same type and a near-equal value - within 5 for the vehicle, within 2 for the robot."
+            ),
+            (
+                f"Worked example with two real tests of our suite: {len(same)} of 7 positions match, so "
+                f"novelty is 1 - {len(same)}/({len(a)}+{len(b)}-{len(same)}) = {value:.2f}. Averaging all "
+                f"{pairs} pairs of the suite gives {team['novelty']:.3f} - exactly the 'average diversity' "
+                "the tool logged. We recomputed it from the saved genomes."
+            ),
+            (
+                "Inside the search, an individual's novelty is its mean distance to the first five "
+                "solutions of the current population - the paper describes them as the five best - and "
+                "near-duplicates with novelty below 0.2 are removed from the population."
+            ),
         ],
         source="vehicle_solution.py:64-101 · vehicle_problem.py:49-61 · duplicate_rem.py:12-20 · values recomputed "
         "from evidence/*/…-tcs.json.",
@@ -2312,19 +2384,29 @@ def slide_11_operators(deck: Deck) -> None:
         "PART 1 · OPERATORS AND OUTPUTS",
         "Operators, defaults and run outputs",
         [
-            "[9:10] Last slide of part 1 - the mechanics. Crossover is one-point: "
-            "cut both parents at the same position and swap the tails; it is applied with "
-            "probability 0.9 and works across genomes of different length.",
-            "Mutation is applied with probability 0.4 and does one of two things, repeated a few "
-            "times: exchange two elements, or change one element - flip its type and re-draw its "
-            "value. The vehicle operator repeats 1 to 3 times, the robot operator 2 to 5.",
-            "Sampling builds random but valid scenarios - for a road: random straight, left and "
-            "right actions until the map border is reached, then a validity check.",
-            "Shipped defaults are 100 individuals for 100 generations; the paper's example "
-            "configuration is 150 by 200 with a suite of 30. Our live demos use 20 by 15 and a suite "
-            "of 5, so they finish in seconds.",
-            "Every run writes three JSON files and one image per test case - exactly the files "
-            "you will see in our evidence folder. That is the hand-over to part 2.",
+            (
+                "[9:10] Last slide of part 1 - the mechanics. Crossover is one-point: "
+                "cut both parents at the same position and swap the tails; it is applied with "
+                "probability 0.9 and works across genomes of different length."
+            ),
+            (
+                "Mutation is applied with probability 0.4 and does one of two things, repeated a few "
+                "times: exchange two elements, or change one element - flip its type and re-draw its "
+                "value. The vehicle operator repeats 1 to 3 times, the robot operator 2 to 5."
+            ),
+            (
+                "Sampling builds random but valid scenarios - for a road: random straight, left and "
+                "right actions until the map border is reached, then a validity check."
+            ),
+            (
+                "Shipped defaults are 100 individuals for 100 generations; the paper's example "
+                "configuration is 150 by 200 with a suite of 30. Our live demos use 20 by 15 and a suite "
+                "of 5, so they finish in seconds."
+            ),
+            (
+                "Every run writes three JSON files and one image per test case - exactly the files "
+                "you will see in our evidence folder. That is the hand-over to part 2."
+            ),
         ],
         source="vehicle_crossover.py:25-54 · vehicle_mutation.py:17-72 · robot_mutation.py:26 · config.py:2 · "
         "evidence/team/team_scenario_config.json.",
@@ -2455,11 +2537,15 @@ def slide_12_part_two(deck: Deck) -> None:
         "AmbieGen at work",
         "The paper's results, two case studies run live, and what we learned",
         [
-            "[10:00] Part 2 is the practical half: first what the authors measured, "
-            "then two runs on this laptop - the built-in robot study and our own team scenario, "
-            "“Mountain Pass”. The road on the right is test case 1 of that scenario.",
-            "Before starting: the terminal is open in the course folder and the Python "
-            "environment was checked (pymoo must print 0.6.0).",
+            (
+                "[10:00] Part 2 is the practical half: first what the authors measured, "
+                "then two runs on this laptop - the built-in robot study and our own team scenario, "
+                "“Mountain Pass”. The road on the right is test case 1 of that scenario."
+            ),
+            (
+                "Before starting: the terminal is open in the course folder and the Python "
+                "environment was checked (pymoo must print 0.6.0)."
+            ),
         ],
     )
     box = (7.93, 1.2, 4.8, 4.8)
@@ -2491,19 +2577,29 @@ def slide_13_paper_results(deck: Deck) -> None:
         "PART 2 · PAPER RESULTS",
         "Search finds more failures than random",
         [
-            "[10:15] What did the authors measure? Two systems. A Pioneer 3-AT "
-            "robot with a laser range finder in the Player/Stage simulator, where a failure means "
-            "the robot gets stuck and never reaches its goal. And a lane-keeping assist system in "
-            "BeamNG.tech, where a failure means more than 85% of the car leaves its lane.",
-            "Robot: with a two-hour generation budget, repeated 30 times, AmbieGen's scenarios "
-            "revealed 9 failures on average, random search 2.",
-            "Vehicle, run through the SBST 2022 competition pipeline: AmbieGen and Frenetic - "
-            "another search-based road generator - both about 14 failures, random search 9.",
-            "So AmbieGen matches Frenetic on the number of failures; it also won the 2022 "
-            "competition, whose score rewards how diverse the failing roads are.",
-            "If asked: the paper states the budget (two hours) and the 30 repetitions; it does not "
-            "list the population size used in these two experiments - its example configuration is "
-            "150 individuals for 200 generations.",
+            (
+                "[10:15] What did the authors measure? Two systems. A Pioneer 3-AT "
+                "robot with a laser range finder in the Player/Stage simulator, where a failure means "
+                "the robot gets stuck and never reaches its goal. And a lane-keeping assist system in "
+                "BeamNG.tech, where a failure means more than 85% of the car leaves its lane."
+            ),
+            (
+                "Robot: with a two-hour generation budget, repeated 30 times, AmbieGen's scenarios "
+                "revealed 9 failures on average, random search 2."
+            ),
+            (
+                "Vehicle, run through the SBST 2022 competition pipeline: AmbieGen and Frenetic - "
+                "another search-based road generator - both about 14 failures, random search 9."
+            ),
+            (
+                "So AmbieGen matches Frenetic on the number of failures; it also won the 2022 "
+                "competition, whose score rewards how diverse the failing roads are."
+            ),
+            (
+                "If asked: the paper states the budget (two hours) and the 30 repetitions; it does not "
+                "list the population size used in these two experiments - its example configuration is "
+                "150 individuals for 200 generations."
+            ),
         ],
         source="Humeniuk, Khomh, Antoniol, SCP 230 (2023), §3 “Illustrative examples” and §1 — average "
         "failures per run, 30 runs, 2-hour budget.",
@@ -2623,21 +2719,33 @@ def slide_14_demo_a(deck: Deck) -> None:
         kicker="PART 2 · DEMO A · BUILT-IN CASE STUDY",
         title="Demo A — robot mazes in 86 seconds",
         notes=[
-            "[10:45, launch at 11:00] Demo A is the tool's own robot problem, "
-            "unmodified, with a bounded budget: NSGA-II, population 20, 15 generations, seed 42.",
-            "LAUNCH NOW: .venv\\Scripts\\python.exe runners\\run_builtin_robot.py - it takes about "
-            f"{robot['wall_s']:.0f} seconds.",
-            "While it runs, read the Pymoo table with the audience: the cv_min column is the "
-            f"constraint violation, 150 minus the best path length. It falls from {cv[0]:.2f} to "
-            f"{cv[-1]:.2f} - the chart on this slide is the same story, best path per generation.",
-            f"Expected last lines: 'The highest fitness found: {fitness[0]:.6f}', "
-            f"'Average diversity: {robot['novelty']:.6f}', total wall time about {robot['wall_s']:.1f} s.",
-            "Then open evidence\\builtin\\16-10-2026_tc_images_nsga2\\run0\\0.png. Each image is one "
-            "generated maze: the walls plus the A* path the robot is forced to take; the title is the "
-            f"path length. Our five tests: {', '.join(f'{v:.1f}' for v in fitness)} - none above 150 in "
-            "this small budget, but climbing.",
-            "Fallback: if the run hangs for more than two minutes, stop it and use the two images "
-            "and the chart on this slide - they come from exactly that log.",
+            (
+                "[10:45, launch at 11:00] Demo A is the tool's own robot problem, "
+                "unmodified, with a bounded budget: NSGA-II, population 20, 15 generations, seed 42."
+            ),
+            (
+                "LAUNCH NOW: .venv\\Scripts\\python.exe runners\\run_builtin_robot.py - it takes about "
+                f"{robot['wall_s']:.0f} seconds."
+            ),
+            (
+                "While it runs, read the Pymoo table with the audience: the cv_min column is the "
+                f"constraint violation, 150 minus the best path length. It falls from {cv[0]:.2f} to "
+                f"{cv[-1]:.2f} - the chart on this slide is the same story, best path per generation."
+            ),
+            (
+                f"Expected last lines: 'The highest fitness found: {fitness[0]:.6f}', "
+                f"'Average diversity: {robot['novelty']:.6f}', total wall time about {robot['wall_s']:.1f} s."
+            ),
+            (
+                "Then open evidence\\builtin\\16-10-2026_tc_images_nsga2\\run0\\0.png. Each image is one "
+                "generated maze: the walls plus the A* path the robot is forced to take; the title is the "
+                f"path length. Our five tests: {', '.join(f'{v:.1f}' for v in fitness)} - none above 150 in "
+                "this small budget, but climbing."
+            ),
+            (
+                "Fallback: if the run hangs for more than two minutes, stop it and use the two images "
+                "and the chart on this slide - they come from exactly that log."
+            ),
         ],
         source="evidence/builtin/run_log.txt · 16-10-2026_stats_nsga2/ · images: crops of "
         "16-10-2026_tc_images_nsga2/run0/0.png and 4.png.",
@@ -2689,19 +2797,27 @@ def slide_15_mountain_pass(deck: Deck) -> None:
         "PART 2 · TEAM CASE STUDY",
         "Our scenario: “Mountain Pass”",
         [
-            "[13:30] The course asks for a case study of our own. Ours is a new "
-            "scenario for the shipped lane-keeping vehicle: a mountain road.",
-            f"Three changes. Straights are capped at {ours['max_len']} instead of "
-            f"{shipped['max_len']}, so the lane-keeper never gets a long stable stretch. Every turn "
-            f"rotates at least {ours['min_angle']} degrees instead of {shipped['min_angle']}, which "
-            "gives sustained, hairpin-like curvature. And we raise the failure bar from "
-            f"{shipped_bar} to {bar}, so a failure is harder to reveal.",
-            "How: no file of the tool is modified. The road parameters are the tool's own "
-            "vehicle_env dictionary, patched at runtime; the stricter bar is one subclass, "
-            "MountainVehicleProblem2Obj, registered under the key the optimiser looks up.",
-            "Scope, stated plainly: this is a new scenario for an existing system under test, not "
-            "a new system. Adding a new system needs the four classes from part 1 - we mapped that "
-            "route in research.md, section 6, and list it under 'if we had more time' on slide 18.",
+            (
+                "[13:30] The course asks for a case study of our own. Ours is a new "
+                "scenario for the shipped lane-keeping vehicle: a mountain road."
+            ),
+            (
+                f"Three changes. Straights are capped at {ours['max_len']} instead of "
+                f"{shipped['max_len']}, so the lane-keeper never gets a long stable stretch. Every turn "
+                f"rotates at least {ours['min_angle']} degrees instead of {shipped['min_angle']}, which "
+                "gives sustained, hairpin-like curvature. And we raise the failure bar from "
+                f"{shipped_bar} to {bar}, so a failure is harder to reveal."
+            ),
+            (
+                "How: no file of the tool is modified. The road parameters are the tool's own "
+                "vehicle_env dictionary, patched at runtime; the stricter bar is one subclass, "
+                "MountainVehicleProblem2Obj, registered under the key the optimiser looks up."
+            ),
+            (
+                "Scope, stated plainly: this is a new scenario for an existing system under test, not "
+                "a new system. Adding a new system needs the four classes from part 1 - we mapped that "
+                "route in research.md, section 6, and list it under 'if we had more time' on slide 18."
+            ),
             "The research question is at the bottom - demo B answers it.",
         ],
         source="runners/run_team_vehicle.py · evidence/team/team_scenario_config.json · config.py:5-11 · "
@@ -2796,8 +2912,10 @@ def slide_15_mountain_pass(deck: Deck) -> None:
                 ("grey", {"bold": True}),
                 " = shipped default  ·  ",
                 ("amber", {"bold": True, "color": AMBER_DEEP}),
-                f" = Mountain Pass  ·  unchanged: map_size {ours['map_size']}, min_len {ours['min_len']}, "
-                f"max_angle {ours['max_angle']}°",
+                (
+                    f" = Mountain Pass  ·  unchanged: map_size {ours['map_size']}, min_len {ours['min_len']}, "
+                    f"max_angle {ours['max_angle']}°"
+                ),
             ]
         ],
         size=12.5,
@@ -2835,21 +2953,31 @@ def slide_16_demo_b(deck: Deck) -> None:
         kicker="PART 2 · DEMO B · TEAM CASE STUDY",
         title="Mountain Pass: 4.65 against a bar of 6",
         notes=[
-            "[15:00] LAUNCH NOW: .venv\\Scripts\\python.exe runners\\run_team_vehicle.py "
-            f"- same search, our scenario; it finishes in about {team['wall_s']:.0f} seconds.",
-            f"Expected last lines: 'The highest fitness found: {fitness[0]:.6f}', "
-            f"'Average diversity: {team['novelty']:.6f}', '[team] images saved in "
-            "16-10-2026_team_tc_images_nsga2'.",
-            f"Reading the table: cv_min falls from {cv[0]:.3f} to {cv[-1]:.3f}. That is the "
-            f"distance to our failure bar: {bar} minus the best lane deviation. The best deviation "
-            f"rose from {team['best'][0]:.2f} to {fitness[0]:.2f} and never regressed, but it did not "
-            f"cross {bar} within 300 evaluations - the expected effect of a stricter bar and a tiny budget.",
-            "Open evidence\\team\\16-10-2026_team_tc_images_nsga2\\run0\\0.png: the grey band is the "
-            "road, the yellow dots its centre-line way-points, the blue dots the car drifting through "
-            "the bends.",
-            "Honest answer to the research question: in this budget the search gets to "
-            f"{fitness[0] / bar:.0%} of the bar and is still improving; with the shipped bar of 5 it "
-            "would also still be short. A longer run is on the 'if we had more time' list.",
+            (
+                "[15:00] LAUNCH NOW: .venv\\Scripts\\python.exe runners\\run_team_vehicle.py "
+                f"- same search, our scenario; it finishes in about {team['wall_s']:.0f} seconds."
+            ),
+            (
+                f"Expected last lines: 'The highest fitness found: {fitness[0]:.6f}', "
+                f"'Average diversity: {team['novelty']:.6f}', '[team] images saved in "
+                "16-10-2026_team_tc_images_nsga2'."
+            ),
+            (
+                f"Reading the table: cv_min falls from {cv[0]:.3f} to {cv[-1]:.3f}. That is the "
+                f"distance to our failure bar: {bar} minus the best lane deviation. The best deviation "
+                f"rose from {team['best'][0]:.2f} to {fitness[0]:.2f} and never regressed, but it did not "
+                f"cross {bar} within 300 evaluations - the expected effect of a stricter bar and a tiny budget."
+            ),
+            (
+                "Open evidence\\team\\16-10-2026_team_tc_images_nsga2\\run0\\0.png: the grey band is the "
+                "road, the yellow dots its centre-line way-points, the blue dots the car drifting through "
+                "the bends."
+            ),
+            (
+                "Honest answer to the research question: in this budget the search gets to "
+                f"{fitness[0] / bar:.0%} of the bar and is still improving; with the shipped bar of 5 it "
+                "would also still be short. A longer run is on the 'if we had more time' list."
+            ),
         ],
         source="evidence/team/run_log.txt · 16-10-2026_team_stats_nsga2/ · images: zoomed crops of "
         "16-10-2026_team_tc_images_nsga2/run0/0.png and 1.png.",
@@ -2897,16 +3025,22 @@ def slide_17_discussion(deck: Deck) -> None:
         "What we learned: strengths and limits",
         [
             "[16:00] What we take from using the tool, not just reading about it.",
-            "Strengths: the modularity is real - our scenario needed a runtime patch and one "
-            f"subclass. The fitness is cheap - {robot['evals'][-1]} evaluations in seconds. "
-            "Diversity is an objective of the search, not an afterthought. And runs are "
-            "reproducible: seeds, per-run statistics, convergence logs.",
-            "Limits: the fitness is a surrogate - a 2D kinematic model, no pedestrians, traffic or "
-            "other cars; the authors list those as future work. The problem zoo is small. The "
-            "dependencies are fragile: a newer pymoo (0.6.2 in our test) crashes the tool, and three "
-            "imported packages are missing from requirements.txt. And the README lags the code.",
-            "All four limits were reproduced on this machine on 16 October 2026; the exact errors "
-            "are in demo-run.md.",
+            (
+                "Strengths: the modularity is real - our scenario needed a runtime patch and one "
+                f"subclass. The fitness is cheap - {robot['evals'][-1]} evaluations in seconds. "
+                "Diversity is an objective of the search, not an afterthought. And runs are "
+                "reproducible: seeds, per-run statistics, convergence logs."
+            ),
+            (
+                "Limits: the fitness is a surrogate - a 2D kinematic model, no pedestrians, traffic or "
+                "other cars; the authors list those as future work. The problem zoo is small. The "
+                "dependencies are fragile: a newer pymoo (0.6.2 in our test) crashes the tool, and three "
+                "imported packages are missing from requirements.txt. And the README lags the code."
+            ),
+            (
+                "All four limits were reproduced on this machine on 16 October 2026; the exact errors "
+                "are in demo-run.md."
+            ),
         ],
         source="research.md §5 and §7 · demo-run.md §0 and §3 · paper §6 (future plans).",
     )
@@ -2975,14 +3109,18 @@ def slide_18_takeaways(deck: Deck) -> None:
         "Four takeaways",
         [
             "[16:45] Four sentences to remember.",
-            "One: guided search finds failures that random search misses - 9 against 2, 14 "
-            "against 9. Two: the recipe is a cheap model plus a novelty objective. Three: the tool is "
-            "extensible in practice - we built a new scenario without touching its files. Four: read "
-            "the code, not just the README - and remember that the fitness is a model.",
-            "If we had more time we would run the full default budget - about 45 to 50 minutes, "
-            "estimated from our measured 85.5 seconds, not measured - build a genuinely new system "
-            "under test with the four-class recipe, and compare NSGA-II against random search with "
-            "the tool's compare.py.",
+            (
+                "One: guided search finds failures that random search misses - 9 against 2, 14 "
+                "against 9. Two: the recipe is a cheap model plus a novelty objective. Three: the tool is "
+                "extensible in practice - we built a new scenario without touching its files. Four: read "
+                "the code, not just the README - and remember that the fitness is a model."
+            ),
+            (
+                "If we had more time we would run the full default budget - about 45 to 50 minutes, "
+                "estimated from our measured 85.5 seconds, not measured - build a genuinely new system "
+                "under test with the four-class recipe, and compare NSGA-II against random search with "
+                "the tool's compare.py."
+            ),
         ],
         source="Paper §3 · our runs in evidence/ · research.md §6 · demo-run.md §3 (the 45–50 min figure is an estimate).",
     )
@@ -3068,14 +3206,18 @@ def slide_19_references(deck: Deck) -> None:
         "BOTH PARTS · BIBLIOGRAPHY",
         "References and AI usage",
         [
-            "[17:30] Sources. [1] is the tool paper and our main source; [2] is the "
-            "earlier approach paper with the three case studies; [3] the competition entry and the "
-            "competition report; [4] the repository we cloned and ran; [5] the two building blocks, "
-            "Pymoo and NSGA-II.",
-            "AI usage, as the course requires: the work was done with AI coding agents under our "
-            "direction, and every use is logged in AI_USAGE.md with tool, purpose, prompt, result, "
-            "our edits and how it was validated. What is not AI-generated: the results - they are "
-            "NSGA-II runs of the unmodified tool with seed 42 - and the design of the scenario.",
+            (
+                "[17:30] Sources. [1] is the tool paper and our main source; [2] is the "
+                "earlier approach paper with the three case studies; [3] the competition entry and the "
+                "competition report; [4] the repository we cloned and ran; [5] the two building blocks, "
+                "Pymoo and NSGA-II."
+            ),
+            (
+                "AI usage, as the course requires: the work was done with AI coding agents under our "
+                "direction, and every use is logged in AI_USAGE.md with tool, purpose, prompt, result, "
+                "our edits and how it was validated. What is not AI-generated: the results - they are "
+                "NSGA-II runs of the unmodified tool with seed 42 - and the design of the scenario."
+            ),
             "Be ready to open AI_USAGE.md and evidence/ if asked for a receipt.",
         ],
         source="Our artifacts: research.md · runners/ · evidence/builtin and evidence/team · demo-run.md · "
@@ -3130,14 +3272,18 @@ def slide_20_close(deck: Deck) -> None:
         "PART 2 · LIVE DEMO",
         "See it run — the exact commands",
         [
-            "[18:00] Everything you saw can be reproduced with two commands from "
-            "the course folder, after the one-time setup in demo-run.md: clone the tool next to the "
-            "runners and install pymoo 0.6.0 with the other packages.",
+            (
+                "[18:00] Everything you saw can be reproduced with two commands from "
+                "the course folder, after the one-time setup in demo-run.md: clone the tool next to the "
+                "runners and install pymoo 0.6.0 with the other packages."
+            ),
             "Thank you - questions? Buffer until minute 20.",
-            "Likely questions. Why not the full simulator? It is not shipped - the BeamNG pipeline "
-            "is commented out in the open-source tool. Why did no test cross the bar? Budget: 300 "
-            "evaluations instead of the default 10,000. Is the team study a new system? No - a new "
-            "scenario; the scope is stated on slide 15.",
+            (
+                "Likely questions. Why not the full simulator? It is not shipped - the BeamNG pipeline "
+                "is commented out in the open-source tool. Why did no test cross the bar? Budget: 300 "
+                "evaluations instead of the default 10,000. Is the team study a new system? No - a new "
+                "scenario; the scope is stated on slide 15."
+            ),
         ],
         source="Commands and timings: demo-run.md and demo-script.md · logs: evidence/builtin/run_log.txt, "
         "evidence/team/run_log.txt.",
