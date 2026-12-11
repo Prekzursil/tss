@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   quality:
-    uses: Prekzursil/quality-zero-platform/.github/workflows/reusable-quality.yml@981764cc69509b5fe089481d5a0758f82169586e
+    uses: Prekzursil/quality-zero-platform/.github/workflows/reusable-quality.yml@fd9e9011cf4b59fba0f34421e4c0c0133e729822
     with:
       # run the Python lanes (ruff, basedpyright, coverage) on the latest release
       python-version: "3.15"
