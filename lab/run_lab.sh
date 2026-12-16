@@ -5,7 +5,7 @@
 # Author: Andrei Mihai Visalon — FMI, Master IS, 2026-2027
 #
 # Usage:
-#   ./run_lab.sh [all|ep|bva|ceg|mcdc|properties|deep|coverage|cfg|mutants|clean]
+#   ./run_lab.sh [all|ep|bva|ceg|mcdc|properties|deep|coverage|cfg|mutants|mutation|clean]
 # ==============================================================================
 set -euo pipefail
 
@@ -33,7 +33,7 @@ clean_caches() {
 trap clean_caches EXIT
 
 run_coverage_comparison() {
-    banner "Requirement 2: Separate Per-Suite Code Coverage Comparison"
+    banner "STEP 2/4: Requirement 2 - Separate Per-Suite Code Coverage Comparison"
     "$PYTHON_BIN" -c '
 import json, subprocess, sys
 from pathlib import Path
@@ -123,6 +123,10 @@ case "$TARGET" in
         banner "Requirements 5 & 6: Hand-Built Order-1 Mutants Demo (Equivalent, Killed, Surviving)"
         "$PYTHON_BIN" mutants/run_demo.py
         ;;
+    mutation)
+        banner "Requirement 7: Machine Mutation Reproduction (mutmut via WSL + cosmic-ray, 4 suites each)"
+        bash run_mutation.sh all
+        ;;
     clean)
         clean_caches
         echo "[OK] Cleaned temporary test/coverage caches."
@@ -138,7 +142,7 @@ case "$TARGET" in
         banner "ALL TSS LAB CHECKS PASSED (220/220 TESTS, 100% LINE+BRANCH, 69 CFG CHECKS, 3/3 MUTANT CLAIMS)"
         ;;
     *)
-        echo "Usage: $0 [all|ep|bva|ceg|mcdc|properties|deep|coverage|cfg|mutants|clean]"
+        echo "Usage: $0 [all|ep|bva|ceg|mcdc|properties|deep|coverage|cfg|mutants|mutation|clean]"
         exit 1
         ;;
 esac

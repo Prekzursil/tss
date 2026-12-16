@@ -64,11 +64,12 @@ lab/
 ├── AI_USAGE.md                   # AI usage log: tool/purpose/prompt/result/edits/validation
 ├── FUNCTIONS.md                  # quick-reference of all 4 functions + fault sites
 ├── PACKAGE.md                    # presentation package reading order & commands
-├── TSS_Lab_Presentation.pptx     # 13-slide presentation deck with speaker notes
+├── TSS_Lab_Presentation.pptx     # 14-slide presentation deck with speaker notes
 ├── TSS_Lab_Documentation.docx    # full end-to-end documentation & Q&A guide (Word)
 ├── TSS_Lab_Documentation.pdf     # full end-to-end documentation & Q&A guide (PDF)
 ├── run_lab.ps1                   # PowerShell test & demo runner script
 ├── run_lab.sh                    # POSIX Bash test & demo runner script (LF)
+├── run_mutation.sh               # turnkey task-7 mutation reproduction: mutmut (WSL) + cosmic-ray × 4 suites (LF)
 ├── pyproject.toml                # pytest + 100% branch coverage gate configuration
 ├── tests/
 │   ├── conftest.py               # puts lab root on sys.path + registers Hypothesis profiles
@@ -120,6 +121,15 @@ Using the runner scripts (PowerShell or Git Bash / WSL):
 ./run_lab.sh all         # Bash: run all tests, coverage comparison, CFG verifier, mutation demo
 ```
 
+Task 7's two-tool mutation analysis has its own runner (needs cosmic-ray on
+the ambient Python and mutmut in WSL; `--plan` prepares everything without
+running a tool):
+
+```bash
+./run_mutation.sh --plan  # prepare scratch trees + configs, report tool availability
+./run_mutation.sh all     # reproduce the 8 documented tool × suite tallies + md5 check
+```
+
 Or directly with `python`:
 
 Run everything with the 100% branch coverage gate:
@@ -148,7 +158,7 @@ Current stage: **complete** — 212 example-based tests + 8 Hypothesis property 
 | 3 | Control-flow graph, V(G), linearly independent basis paths | [`docs/cfg.drawio`](docs/cfg.drawio) + [`docs/cfg.svg`](docs/cfg.svg) + [`docs/cfg-analysis.md`](docs/cfg-analysis.md) + verifier [`docs/gen_cfg.py`](docs/gen_cfg.py) |
 | 4 | Modified condition/decision coverage (MC/DC) | `tests/test_mcdc.py` + [`docs/mcdc.md`](docs/mcdc.md) (14) |
 | 5–6 | Hand-built order-1 mutants: equivalent / killed / surviving + demo | [`mutants/`](mutants) (3 order-1 mutants + `run_demo.py`) + [`docs/mutants-manual.md`](docs/mutants-manual.md) |
-| 7 | Two mutation-testing tools, mutation scores & operator analysis | [`docs/mutation-analysis.md`](docs/mutation-analysis.md) (mutmut 3.8.0 + cosmic-ray 8.7.0, each × 4 suites) |
+| 7 | Two mutation-testing tools, mutation scores & operator analysis | [`docs/mutation-analysis.md`](docs/mutation-analysis.md) (mutmut 3.8.0 + cosmic-ray 8.7.0, each × 4 suites) + turnkey runner [`run_mutation.sh`](run_mutation.sh) (`./run_lab.sh mutation`) |
 | Bonus | Property-based testing with Hypothesis (Phase 7) | `tests/test_properties.py` (8 invariants, 200 examples/test by default, 10,000 with `SLOW=1`) |
 
 ## Contribution declaration (assignment points 1–7)
