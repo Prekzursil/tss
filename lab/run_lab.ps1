@@ -7,11 +7,12 @@
 .DESCRIPTION
     Executes individual test suites, separate per-suite coverage comparison (Req 2),
     CFG & Cyclomatic Complexity V(G)=19 verification (Req 3), MC/DC (Req 4),
-    hand-built mutants live demo (Req 5-6), Hypothesis property tests (Phase 7),
+    hand-built mutants live demo (Req 5-6), machine mutation reproduction with
+    mutmut + cosmic-ray (Req 7), Hypothesis property tests (Phase 7),
     or the complete end-to-end lab verification (`all`).
 
 .PARAMETER Target
-    One of: all, ep, bva, ceg, mcdc, properties, deep, coverage, cfg, mutants, clean
+    One of: all, ep, bva, ceg, mcdc, properties, deep, coverage, cfg, mutants, mutation, clean
     Defaults to 'all'.
 
 .EXAMPLE
@@ -23,7 +24,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("all", "ep", "bva", "ceg", "mcdc", "properties", "deep", "coverage", "cfg", "mutants", "clean")]
+    [ValidateSet("all", "ep", "bva", "ceg", "mcdc", "properties", "deep", "coverage", "cfg", "mutants", "mutation", "clean")]
     [string]$Target = "all"
 )
 
@@ -58,7 +59,7 @@ function Invoke-SingleSuite([string]$Name, [string]$File) {
 }
 
 function Invoke-CoverageComparison {
-    Write-Banner "Requirement 2: Separate Per-Suite Code Coverage Comparison"
+    Write-Banner "STEP 2/4: Requirement 2 - Separate Per-Suite Code Coverage Comparison"
     $pyCode = @'
 import json, subprocess, sys
 from pathlib import Path
@@ -152,6 +153,13 @@ try {
             Write-Banner "Requirements 5 & 6: Hand-Built Order-1 Mutants Demo (Equivalent, Killed, Surviving)"
             python mutants/run_demo.py
             if ($LASTEXITCODE -ne 0) { throw "Mutants demo failed" }
+        }
+        "mutation" {
+            Write-Banner "Requirement 7: Machine Mutation Reproduction (mutmut via WSL + cosmic-ray, 4 suites each)"
+            # The documented two-tool protocol needs WSL (mutmut) + cosmic-ray;
+            # run_mutation.sh drives both and re-checks pricing.py's md5.
+            bash run_mutation.sh all
+            if ($LASTEXITCODE -ne 0) { throw "Mutation reproduction failed" }
         }
         "clean" {
             Invoke-Clean
