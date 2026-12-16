@@ -73,8 +73,9 @@ def test_the_team_its_parts_and_its_contribution_are_on_the_deck(fresh_build):
     kickers = (prs.slides[2].element.xml, prs.slides[11].element.xml)
     assert "PART 1 · MINUTES 0–10 · Andrei Mihai VISALON" in kickers[0]
     assert "PART 2 · MINUTES 10–20 · Antonio LIPAN" in kickers[1]
-    closing = prs.slides[19].notes_slide.notes_text_frame.text
-    assert "50 per cent" in closing and "100 per cent" in closing
+    closing = prs.slides[19].notes_slide.notes_text_frame
+    assert closing is not None, "slide 20: no notes"
+    assert "50 per cent" in closing.text and "100 per cent" in closing.text
     for number, slide in enumerate(prs.slides, start=1):
         text = (slide.element.xml + slide.notes_slide.element.xml).lower()
         assert "presenter" not in text, f"slide {number}: presenter label"
