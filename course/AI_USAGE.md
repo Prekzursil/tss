@@ -2,14 +2,19 @@
 
 Required format per the course topic: **tool · purpose · prompt · result ·
 edits · validation**. This file logs every use of AI tooling that contributed
-to `TSS_Course_Presentation.pptx`, `TSS_Course_Documentation` (`.md`, `.docx`,
+to `presentation.pptx`, `TSS_Course_Documentation` (`.md`, `.docx`,
 `.pdf`), `research.md`, `demo-run.md`, `demo-script.md`, `runners/`, and
 `evidence/`.
 
 **Names.** On 2026-12-05 the presentation and its tooling were renamed:
 `deck.pptx` → `TSS_Course_Presentation.pptx`, `build_deck.py` →
 `build_presentation.py`, `qa_deck.py` → `qa_presentation.py` (tests likewise).
-Entries 1–6 describe the work as it was done and keep the names in use then.
+On 2026-12-16 the final pass (entry 10) renamed them once more to the short,
+stable names they keep now: `TSS_Course_Presentation.pptx` → `presentation.pptx`,
+`build_presentation.py` → `build_deck.py`, `qa_presentation.py` → `qa_deck.py`
+(tests likewise). Entries 1–9 describe the work as it was done and keep the
+names in use then; the frozen files under `evidence/` keep the names they were
+recorded with.
 
 **Honest scope statement.** This deliverable was produced *with* an AI coding
 agent under team direction: the agent (ZCode CLI agent, powered by the GLM
@@ -129,6 +134,17 @@ reviewed every artifact, and is responsible for its content.
 | **Edits** | All AI-made, for team review: `demo-run.md` §0, whose dated Python 3.15 note ("checked, not run") now says what was run and what came out and still says that the figures are the 3.14.6 runs; new `evidence/py315-check/` (the two run logs, the stats/conv/tcs JSON and the scenario file the runs wrote, `versions.txt`, `comparison.txt` and a `README.md` saying that no slide figure comes from it); in the briefing, the status of "Runs on Python 3.15" under "Still open", in the `.md`, in the `.docx` (only that paragraph, edited with python-docx; the rest of the package is byte-identical) and in the `.pdf`, exported again from Word. No slide, runner, test or file under `evidence/builtin` and `evidence/team` changed. The runs used copies of the two runners whose only change is the output folder (a scratch `runs` folder instead of `AmbieGen-tool/` and `evidence/team/`); the copies are not committed. |
 | **Validation** | (1) `evidence/py315-check/comparison.txt`: both runs read with `build_presentation.load_run`, as the presentation reads the evidence, and compared field by field with October; `verify_geometry`, the slide drawings' own check, passes on them as well. (2) Word 2021: 5 pages; the PDF has 5 pages, 13 bookmarks, title and author, and every font embedded; only page 4 changed (two more lines in the table). (3) As CI runs it, on CPython 3.15.2 with pytest 9.2.0, pytest-cov 7.1.0 and coverage 7.18.0: compile check of 19 files clean; `python -m pytest --cov --cov-branch` → 251 passed, 100% line + branch; ruff 0.15.17 `check` and `format --check` clean; basedpyright 1.39.8 `--warnings` 0 errors and 0 warnings. **Not verified:** the demo laptop itself; the runs recorded there are still the 3.14.6 ones of 2026-10-16. |
 
+### 10. Final pass: presenters on the deck, review findings fixed, full documentation (2026-12-16)
+
+| Field | Content |
+|---|---|
+| **Tool** | ZCode AI coding agent (GLM model) on the owner's Windows 11 PC, in a fresh shallow clone of `Prekzursil/tss` under a temporary folder, branch `finish-course-presentation`; CPython 3.14.6 from the project venv with python-pptx, python-docx, pytest, pytest-cov and hypothesis; LibreOffice for the PDF export of the documentation; `gh` for the pull request. AmbieGen itself was executed once, in a separate fresh clone under a temporary folder (see **Validation**); nothing under `evidence/` was touched. |
+| **Purpose** | Bring the course project to its finished state: rename the deck to `presentation.pptx` as the owner decided, put the two presenters and the 50 % / 50 % contribution on the deck, add the contribution declaration and the presenter decision to the documentation, fix every finding of two independent reviews (an assignment auditor and a clarity reviewer), extend the briefing into the full presenter's documentation, and prove the live demo still runs. |
+| **Prompt** (paraphrased task given to the agent) | "Bring the TSS course project to a finished state and merge it… 1. Rename the deck to course/presentation.pptx with git mv… 3. Put the two presenters on the deck: Andrei Mihai Visalon (Part 1: the problem, the framework, the method) and Antonio Lipan (Part 2: case studies, results, live demo), with a contribution of 50 percent each… 5. Fix every finding from both reviews… 9. In a folder under %TEMP%, clone AmbieGen-tool, create a venv, install what it needs, and run the built-in case study with the reduced budget that course/runners/run_builtin_robot.py uses (population 20 for 15 generations), with a limit of 25 minutes." — with both review reports attached in full. |
+| **Result** | `presentation.pptx` rebuilt from the renamed `build_deck.py`: the cover names both presenters with their part and "team contribution 50 % + 50 %"; the agenda cards and the section kickers of slides 3 and 12 name who speaks; slide 5 gained the plain-language NSGA-II key and the synonym key (test case = genome = scenario; simplified = cheap = surrogate); slide 8 explains the negated fitness in two lines with the worked −132.1 example and calls NSGA-II "a front of trade-offs, not one winner"; slide 9 states the units (cells on the 40 × 40 map, map units on the 200 × 200 map) and why a path above 150 (≈ three times the ~52-cell diagonal) counts against the robot; slide 10 says two objectives give a front of trade-offs; slide 13 labels Frenetic; slides 14 and 16 carry "Single run, seed 42 — the paper averages 30 runs" under the chart (the terminal read of `cv_min` moved into the notes); slide 17 closes the surrogate gap (our runs stop at the simplified model, BeamNG pipeline ships commented out); slide 20 is retitled the appendix "Reproduce our runs"; GA and SBST are expanded at first use on slide 6, LKAS on slide 9. `TSS_Course_Documentation.md/.docx/.pdf` rewritten as the full presenter's documentation: how to read it, an 18-term plain-language guide, the framework, the case studies, a walk through all 20 slides with a source per figure, the demo plan with fallbacks, the questions, the file map and the contribution declaration. `README.md` dropped the unverifiable "upstream errata" bullet (the AmbieGen-tool repository has no issues or pull requests; the only `reward_basis` errata, sierra-research/tau2-bench#635, belongs to the other project). `QZP_FINISH.md` gained the header note that its figures describe the October state. Tests updated: the presenter test now requires the names, the parts and the 50/50 line. |
+| **Edits** | All AI-made, for team review. The owner's decisions recorded here: the deck name `presentation.pptx` (and `build_deck.py` / `qa_deck.py`, matching the names the mirror folder was asked to carry); Andrei presents Part 1 and Antonio Part 2; contribution 50 % each — decided 16 December 2026. The reviewer-suggested "previous SBST winner" label for Frenetic was **not** used: nothing in `research.md` or the paper notes supports it, so Frenetic is labelled "another search-based testing tool". HUMAN-REQUIRED: to be completed by the team member before the presentation — the team's own edits to these artifacts (if any) and their confirmation that the recorded decisions are theirs. |
+| **Validation** | (1) `python build_deck.py` → `built presentation.pptx: 20 slides, qa_deck clean`; `python qa_deck.py` → "presentation: presentation.pptx — slides: 20 / no issues found", exit 0. (2) From the clone root, `python -I -X utf8 -m pytest --cov --cov-branch` → 251 passed, 100 % line + branch, including the committed-deck-equals-fresh-build test and the documentation parity tests (the Word copy was regenerated and re-exported as PDF). (3) The demo, in a fresh `%TEMP%` clone of `AmbieGen-tool` at `30b452f` with its own venv (`pymoo==0.6.0` + shapely/pandas/numpy/scipy/matplotlib/descartes), running the unmodified `run_builtin_robot.py` budget (pop 20 × 15 generations, seed 42) inside the 25-minute limit: exit 0, last lines "Using random seed: 42", "The highest fitness found: 132.083261", "Average diversity: 0.436659", "[run_builtin_robot] total wall time: 93.1s" — the October figures reproduced on this machine; nothing under `course/evidence/` changed. (4) The pull request's checks on Ubuntu and Windows (Python 3.15), the quality gate and CodeQL. HUMAN-REQUIRED: to be completed by the team member before the presentation — the team's own verification: open `presentation.pptx` once in PowerPoint on the demo laptop and rehearse both parts with a timer against the notes' minute marks. |
+
 ---
 
 ## What was NOT AI-generated
@@ -143,8 +159,8 @@ reviewed every artifact, and is responsible for its content.
 
 ```bat
 cd tss\course
-python build_presentation.py             :: rebuild TSS_Course_Presentation.pptx (audits it too)
-python qa_presentation.py                :: overflow / placeholder / bounds check
+python build_deck.py                     :: rebuild presentation.pptx (audits it too)
+python qa_deck.py                        :: overflow / placeholder / bounds check
 python -m pytest tests                   :: QA-gate, fresh-build and documentation tests
 .venv\Scripts\python.exe runners\run_builtin_robot.py   :: Demo A (~86 s)
 .venv\Scripts\python.exe runners\run_team_vehicle.py    :: Demo B (~6 s)

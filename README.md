@@ -21,11 +21,10 @@ Testing the e-commerce pricing module (fee/VAT/totals with configurable rounding
 
 Presentation + live demo of AmbieGen framework:
 
-- **Submission documents**: `course/TSS_Course_Presentation.pptx` (20 slides, two 10-minute parts, speaker notes on every slide) and `course/TSS_Course_Documentation.pdf` (+ `.docx`, `.md`), the plain-language briefing for the whole team
-- The presentation is generated from `course/evidence/` by `course/build_presentation.py` and audited by `course/qa_presentation.py`
+- **Submission documents**: `course/presentation.pptx` (20 slides, two 10-minute parts, speaker notes on every slide) and `course/TSS_Course_Documentation.pdf` (+ `.docx`, `.md`), the plain-language briefing for the whole team
+- The presentation is generated from `course/evidence/` by `course/build_deck.py` and audited by `course/qa_deck.py`
 - **Team case study "Mountain Pass"**: new LKAS vehicle scenario (max_len 30→12, min_angle 10→25, failure threshold 5→6) with NSGA-II optimization
 - Built-in robot case study reproduction
-- Upstream documentation errata filed (reward_basis data/docs mismatch)
 - Research notes, demo script, evidence directory
 
 ## Tech Stack

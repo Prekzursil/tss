@@ -1,6 +1,6 @@
 """Build the course presentation - Topic 4: AmbieGen (two 10-minute parts).
 
-Run:  python build_presentation.py   (writes TSS_Course_Presentation.pptx next to this script)
+Run:  python build_deck.py   (writes presentation.pptx next to this script)
 
 What the script guarantees:
 
@@ -11,7 +11,7 @@ What the script guarantees:
 * the vector drawings are re-derived from the same evidence and cross-checked - the maze
   walls come from the tc0 genome, the A* path must have exactly the logged fitness and may
   not touch a wall, the road trace must reproduce the logged lane deviation;
-* the build is audited with ``qa_presentation.audit_presentation`` before it replaces the
+* the build is audited with ``qa_deck.audit_presentation`` before it replaces the
   file, and fails on a finding - a failed build leaves the existing file untouched;
 * output bytes are stable across rebuilds with the same toolchain (fixed timestamps), so a
   rebuild leaves ``git status`` clean.
@@ -32,7 +32,7 @@ import re
 import zipfile
 from pathlib import Path
 
-import qa_presentation
+import qa_deck
 from PIL import Image
 from pptx import Presentation
 from pptx.chart.data import CategoryChartData
@@ -56,12 +56,12 @@ from pptx.util import Inches, Pt
 
 HERE = Path(__file__).resolve().parent
 EVIDENCE = HERE / "evidence"
-OUT = HERE / "TSS_Course_Presentation.pptx"
+OUT = HERE / "presentation.pptx"
 
 # ---------------------------------------------------------------------------
 # geometry (inches) and type
 # ---------------------------------------------------------------------------
-W, H = 13.333, 7.5  # slide size - the same numbers qa_presentation audits against
+W, H = 13.333, 7.5  # slide size - the same numbers qa_deck audits against
 M = 0.6  # side margin
 CW = W - 2 * M  # content width
 TOP = 1.85  # first content line under the title
@@ -174,7 +174,7 @@ CAR_TC1 = [
 def check(condition: bool, message: str) -> None:
     """Abort the build when a figure would no longer match the evidence."""
     if not condition:
-        raise ValueError(f"build_presentation: {message}")
+        raise ValueError(f"build_deck: {message}")
 
 
 def read_json(path: Path):
@@ -184,7 +184,7 @@ def read_json(path: Path):
 def grab(pattern: str, text: str) -> str:
     match = re.search(pattern, text, flags=re.MULTILINE)
     if match is None:
-        raise ValueError(f"build_presentation: pattern {pattern!r} not found in the run log")
+        raise ValueError(f"build_deck: pattern {pattern!r} not found in the run log")
     return match.group(1)
 
 
@@ -818,7 +818,7 @@ class Talk:
         )
         props.author = ", ".join(TEAM)
         props.keywords = "AmbieGen; search-based testing; NSGA-II; autonomous systems; Pymoo"
-        props.last_modified_by = "build_presentation.py"
+        props.last_modified_by = "build_deck.py"
         props.created = props.modified = STAMP
         props.revision = 2
         for rel in list(self.prs.part.rels.values()):  # template leftovers
@@ -1238,8 +1238,9 @@ def slide_01_cover(talk: Talk) -> None:
                 "The red tick is where the simulated car drifted furthest from the centre-line."
             ),
             (
-                "Plan: part 1 covers the problem, the framework and the method (10 minutes); part 2 "
-                "covers the paper's results, two case studies run live, and what we learned."
+                "Plan: Andrei presents part 1 - the problem, the framework and the method (10 "
+                "minutes); Antonio presents part 2 - the paper's results, two case studies run "
+                "live, and what we learned (10 minutes). Team contribution: 50 per cent each."
             ),
         ],
     )
@@ -1267,13 +1268,31 @@ def slide_01_cover(talk: Talk) -> None:
             chip(shapes, x, 4.55, genome(element), fill=CARD_DARK, color=PAPER, size=12, w=0.87)
             + 0.07
         )
-    byline: list = []
-    for member in TEAM:
-        if byline:
-            byline.append("  ·  ")
-        byline.append((member, {"bold": True, "color": PAPER}))
-    add_text(shapes, (M, 6.2, 6.6, 0.4), [byline], size=18, color=MIST, name="Team")
-    add_text(shapes, (M, 6.72, 6.6, 0.28), "FMI · Master IS · 2026–2027", size=12, color=MIST)
+    add_text(  # who presents which part - the assignment has each student present their work
+        shapes,
+        (M, 6.02, 6.7, 0.72),
+        [
+            [
+                (TEAM[0], {"bold": True, "color": PAPER}),
+                (" — part 1 · problem, framework, method", {}),
+            ],
+            [
+                (TEAM[1], {"bold": True, "color": PAPER}),
+                (" — part 2 · case studies, results, live demo", {}),
+            ],
+        ],
+        size=13.5,
+        color=MIST,
+        name="Team",
+        after=3,
+    )
+    add_text(
+        shapes,
+        (M, 6.76, 6.7, 0.28),
+        f"FMI · Master IS · 2026–2027 · team contribution 50{NBSP}% + 50{NBSP}%",
+        size=12,
+        color=MIST,
+    )
 
     box = (7.75, 0.7, 4.98, 5.9)
     height_units = 108.0
@@ -1320,10 +1339,12 @@ def slide_02_agenda(talk: Talk) -> None:
         [
             "[0:40] Twenty minutes, two halves. The bar is the clock of the talk.",
             (
-                "Part 1 is theory: the problem, the idea, how a test is encoded, how it is scored and "
-                "how the search works. Part 2 is practice: the paper's numbers, then two live runs - "
-                f"demo A at minute 11 takes about {robot['wall_s']:.0f} seconds, demo B at minute 15 "
-                f"about {team['wall_s']:.0f} seconds."
+                f"Part 1, presented by {TEAM[0].title()}, is theory: the problem, the idea, how a test "
+                "is encoded, how it is scored and how the search works. Part 2, presented by "
+                f"{TEAM[1].title()}, is practice: the paper's numbers, then two live runs - demo A at "
+                f"minute 11 takes about {robot['wall_s']:.0f} seconds, demo B at minute 15 about "
+                f"{team['wall_s']:.0f} seconds. The timings are from our logged runs "
+                "(evidence/builtin/run_log.txt and evidence/team/run_log.txt)."
             ),
             (
                 "House rule for the whole presentation: every number comes from the paper, from the tool's "
@@ -1377,7 +1398,7 @@ def slide_02_agenda(talk: Talk) -> None:
         (
             "01",
             "Problem · framework · method",
-            "Minutes 0–10",
+            f"Minutes 0–10 · {TEAM[0]}",
             [
                 "Why testing autonomous systems is hard",
                 "The idea: evolve scenarios on a cheap model",
@@ -1388,7 +1409,7 @@ def slide_02_agenda(talk: Talk) -> None:
         (
             "02",
             "Case studies · results · demo",
-            "Minutes 10–20",
+            f"Minutes 10–20 · {TEAM[1]}",
             [
                 "Paper results: guided search against random",
                 "Demo A — the built-in robot mazes, live",
@@ -1425,17 +1446,19 @@ def slide_03_part_one(talk: Talk) -> None:
     robot = talk.ev["robot"]
     slide = talk.section(
         "01",
-        "PART 1 · MINUTES 0–10",
+        f"PART 1 · MINUTES 0–10 · {TEAM[0]}",
         "How AmbieGen works",
         f"The problem, the framework{BREAK}and the method behind the search",
         [
             (
-                "[1:20] Part 1, about ten minutes: why testing autonomous systems is "
-                "hard, the idea behind AmbieGen, and how a test, a fitness and a search are defined."
+                f"[1:20] Part 1, about ten minutes, presented by {TEAM[0].title()}: "
+                "why testing autonomous systems is hard, the idea behind AmbieGen, and how a test, "
+                "a fitness and a search are defined."
             ),
             (
                 "The maze is test case 0 of the built-in robot study we ran: the walls come from the "
-                "genome, the amber line is the path the robot is forced to take."
+                "genome, the amber line is the path the robot is forced to take. Path length "
+                f"{robot['fitness'][0]:.1f} from evidence/builtin/16-10-2026_stats_nsga2."
             ),
         ],
     )
@@ -1482,6 +1505,7 @@ def slide_04_problem(talk: Talk) -> None:
                 "reveal a failure."
             ),
             "AmbieGen's answer is the sentence at the bottom - the rest of part 1 unpacks it.",
+            "Source of the 2-vs-9 figure: paper §3 (average failures per run, 30 runs, 2-hour budget).",
         ],
         source="Humeniuk, Khomh, Antoniol, Science of Computer Programming 230 (2023) — abstract and §3.",
     )
@@ -1584,7 +1608,7 @@ def slide_05_idea(talk: Talk) -> None:
     steps = (
         ("Sample", "random valid scenarios"),
         ("Simulate", "on a simplified model: kinematic car, A* planner"),
-        ("Score", "fitness + novelty"),
+        ("Score", "fitness + novelty (difference from the rest)"),
         ("Evolve", "NSGA-II: select, cross over, mutate"),
         ("Deliver", "the best scenarios, for the full simulator"),
     )
@@ -1633,7 +1657,26 @@ def slide_05_idea(talk: Talk) -> None:
         color=MUTED,
         align=PP_ALIGN.CENTER,
     )
-    top = BOTTOM - 1.82
+    add_text(  # plain-language key to the two names the pipeline uses without defining them
+        shapes,
+        (M, 4.46, CW, 0.44),
+        [
+            [
+                ("NSGA-II", {"bold": True, "color": INK}),
+                " (Non-dominated Sorting Genetic Algorithm II): evolve a population, keeping the "
+                "candidates good on either objective.",
+            ],
+            [
+                ("One candidate, three names: ", {"bold": True, "color": INK}),
+                "test case = genome = scenario · the simplified model = the cheap model = the surrogate.",
+            ],
+        ],
+        size=13,
+        color=MUTED,
+        spacing=1.0,
+        after=2,
+    )
+    top = BOTTOM - 1.72
     facts = (
         (
             "Why a simplified model?",
@@ -1707,7 +1750,7 @@ def slide_06_framework(talk: Talk) -> None:
     y += 0.36
     for fill, name, role, color in (
         (PAPER, "optimize.py + config.py", "   CLI and parameters", INK),
-        (SLATE, "Pymoo core", "   GA · NSGA-II · RandomSearch", PAPER),
+        (SLATE, "Pymoo core", "   Genetic Algorithm (GA) · NSGA-II · random search", PAPER),
     ):
         rect(shapes, (ix, y, iw, 0.5), fill, radius=0.08)
         add_text(
@@ -1768,7 +1811,7 @@ def slide_06_framework(talk: Talk) -> None:
         (
             "2022",
             "SBST tool competition",
-            "wins the cyber-physical testing track with diverse failing roads [3]",
+            "wins the Search-Based Software Testing (SBST) cyber-physical track [3]",
         ),
         (
             "2023",
@@ -1811,7 +1854,9 @@ def slide_07_representation(talk: Talk) -> None:
             (
                 f"Robot: an element is [type, size, x]. Type 0 is a horizontal wall, 1 a vertical one. "
                 f"Element number n sits in map row n, so a genome has {len(maze)} elements - one wall per "
-                f"row of the 40 by 40 map. Element {marked} here is {genome(maze[marked - 1])}: "
+                f"row of the 40 by 40 map. The second dimension comes from the row: a wall is centred on "
+                f"x and spans roughly size cells of that row (a vertical wall runs across rows at fixed "
+                f"x). Element {marked} here is {genome(maze[marked - 1])}: "
                 f"a {describe_wall(maze[marked - 1])} - the amber wall."
             ),
             (
@@ -1851,10 +1896,15 @@ def slide_07_representation(talk: Talk) -> None:
     )
     add_text(
         shapes,
-        (left + 0.28, TOP + 0.98, 2.15, 0.5),
-        ["type 0 = horizontal wall", "type 1 = vertical wall"],
-        size=12,
+        (left + 0.28, TOP + 0.94, 2.3, 0.68),
+        [
+            "type 0 = horizontal wall",
+            "type 1 = vertical wall",
+            "in row n, centred on x, spanning ≈ size cells",
+        ],
+        size=11.5,
         color=MUTED,
+        spacing=1.0,
     )
     size = 3.0
     mx, my = left + COLUMN - 0.28 - size, TOP + 0.72
@@ -2002,8 +2052,9 @@ def slide_08_algorithms(talk: Talk) -> None:
             ),
             (
                 "One implementation detail matters when you read the logs: Pymoo minimises, so the "
-                "tool stores both objectives negated. "
-                f"A fitness of minus {longest:.0f} means a path of length {longest:.0f}."
+                "tool stores both objectives negated - read it in two steps. A logged fitness of "
+                f"minus {longest:.1f} is a path of length {longest:.1f}; and lower - more negative - "
+                "means more fault-revealing (or more novel)."
             ),
             (
                 "The command at the bottom is the real interface. Note the flag: the README example "
@@ -2041,7 +2092,7 @@ def slide_08_algorithms(talk: Talk) -> None:
                 "NSGA-II — the default",
                 "2 objectives: fitness + novelty",
                 2,
-                "Suites that are both fault-revealing and diverse.",
+                "A front of trade-offs, not one winner: suites both fault-revealing and diverse.",
             ),
         )
     ):
@@ -2120,11 +2171,21 @@ def slide_08_algorithms(talk: Talk) -> None:
     )
     add_text(
         shapes,
-        (M, y + 1.55, CW, 0.32),
-        "Pymoo minimises, so both objectives are stored negated: "
-        f"a logged fitness of −{longest:.0f} is a path of length {longest:.0f}.",
+        (M, y + 1.5, CW, 0.56),
+        [
+            [
+                ("Pymoo minimises, so fitness is stored negated: ", {"bold": False}),
+                (
+                    f"fitness −{longest:.1f} means a path of length {longest:.1f}",
+                    {"font": MONO, "color": INK},
+                ),
+                ".",
+            ],
+            "Lower — more negative — means more fault-revealing (or more novel).",
+        ],
         size=14.5,
         color=MUTED,
+        spacing=1.0,
     )
 
 
@@ -2141,16 +2202,20 @@ def slide_09_fitness(talk: Talk) -> None:
             ),
             (
                 "Robot: the genome is turned into walls, then an A* planner finds the shortest route "
-                "from the bottom-left to the top-right corner. Fitness is the length of that route - a "
-                f"longer forced detour is a harder maze. This is our test case 0: {robot['fitness'][0]:.1f}. "
-                "The tool calls a maze fault-revealing when the path exceeds 150."
+                "from the bottom-left to the top-right corner. Fitness is the length of that route, in "
+                "cells of the 40 by 40 map - a longer forced detour is a harder maze. This is our test "
+                f"case 0: {robot['fitness'][0]:.1f}. "
+                "What goes wrong above 150: the direct corner-to-corner line is about 52 cells, so a "
+                "150-cell route is nearly three times it - so much forced detouring that the tool "
+                "counts the maze fault-revealing (robot_problem.py:43); in the full simulator that "
+                "corresponds to the robot failing its mission (it gets stuck, paper §3)."
             ),
             (
                 "Vehicle: the road is interpolated into way-points, a kinematic car model with a "
                 "way-point-following controller drives it, and fitness is the largest distance between "
-                f"the car and the nearest way-point. Our test case 0: {team['fitness'][0]:.2f} - the red "
-                "tick. The shipped failure bar is 5; our team scenario raises it to "
-                f"{bar['failure_threshold']}."
+                "the car and the nearest way-point, in map units on the 200 by 200 map. Our test case "
+                f"0: {team['fitness'][0]:.2f} - the red tick. The shipped failure bar is 5; our team "
+                f"scenario raises it to {bar['failure_threshold']}."
             ),
             (
                 "If asked about edge cases: an invalid road gets fitness 0; if the car's path crosses "
@@ -2171,8 +2236,8 @@ def slide_09_fitness(talk: Talk) -> None:
         [
             ("From fitness to verdict: ", {"bold": True, "color": AMBER_DEEP}),
             (
-                "the constraint G = 150 − path (robot) or G = 5 − deviation (vehicle) must reach 0 or less. "
-                "The log’s "
+                "the constraint G = 150 − path in cells (robot) or G = 5 − deviation in map units "
+                "(vehicle) must reach 0 or less. The log’s "
             ),
             CV_MIN,
             " is the smallest G in the population.",
@@ -2208,7 +2273,7 @@ def slide_09_fitness(talk: Talk) -> None:
     add_text(
         shapes,
         (tx, TOP + 0.7, tw, 0.95),
-        "A* plans the shortest route around walls.",
+        "A* plans the shortest route around walls, in cells of the 40 × 40 map.",
         size=14,
         color=MUTED,
         spacing=1.05,
@@ -2232,7 +2297,7 @@ def slide_09_fitness(talk: Talk) -> None:
     add_text(
         shapes,
         (tx, TOP + 2.74, tw, 0.9),
-        f"this maze;{BREAK}fault\u2011revealing above 150",  # U+2011: no break inside the word
+        f"this maze;{BREAK}fault\u2011revealing above 150 cells",  # U+2011: no break inside the word
         size=14,
         color=MUTED,
         spacing=1.05,
@@ -2277,7 +2342,7 @@ def slide_09_fitness(talk: Talk) -> None:
     add_text(
         shapes,
         (tx, TOP + 0.7, tw, 0.95),
-        "A kinematic car model follows the road’s way-points.",
+        "Lane Keeping Assist (LKAS): a kinematic car follows the way-points.",
         size=14,
         color=MUTED,
         spacing=1.05,
@@ -2301,7 +2366,7 @@ def slide_09_fitness(talk: Talk) -> None:
     add_text(
         shapes,
         (tx, TOP + 2.74, tw, 0.9),
-        f"this road;{BREAK}fault\u2011revealing above {bar['failure_threshold_shipped_default']}"
+        f"this road;{BREAK}fault\u2011revealing above {bar['failure_threshold_shipped_default']} units"
         f"{BREAK}(our scenario: {bar['failure_threshold']})",  # three lines, as in the robot column
         size=14,
         color=MUTED,
@@ -2403,11 +2468,15 @@ def slide_10_novelty(talk: Talk) -> None:
                 ("Near-duplicates ", {"bold": True, "color": INK}),
                 "(novelty < 0.2) are removed.",
             ],
+            [
+                ("No single winner: ", {"bold": True, "color": INK}),
+                "two objectives give a front of trade-offs - critical, diverse, or both.",
+            ],
         ],
-        size=14,
+        size=13.5,
         color=MUTED,
         spacing=1.05,
-        after=6,
+        after=4,
     )
 
     rx = M + lw + GAP
@@ -2640,18 +2709,21 @@ def slide_12_part_two(talk: Talk) -> None:
     team = talk.ev["team"]
     slide = talk.section(
         "02",
-        "PART 2 · MINUTES 10–20",
+        f"PART 2 · MINUTES 10–20 · {TEAM[1]}",
         "AmbieGen at work",
         f"The paper’s results, two case studies run live,{BREAK}and what we learned",
         [
             (
-                "[10:00] Part 2 is the practical half: first what the authors measured, "
-                "then two runs on this laptop - the built-in robot study and our own team scenario, "
-                "“Mountain Pass”. The road on the right is test case 1 of that scenario."
+                f"[10:00] Part 2 is the practical half, presented by {TEAM[1].title()}: "
+                "first what the authors measured, then two runs on this laptop - the built-in robot "
+                "study and our own team scenario, “Mountain Pass”. The road on the right is test "
+                "case 1 of that scenario."
             ),
             (
-                "Before starting: the terminal is open in the course folder and the Python "
-                "environment was checked (pymoo must print 0.6.0)."
+                f"Lane deviation {team['fitness'][1]:.2f} from "
+                "evidence/team/16-10-2026_team_stats_nsga2. Before starting: the terminal is open "
+                "in the course folder and the Python environment was checked (pymoo must print "
+                "0.6.0)."
             ),
         ],
     )
@@ -2782,15 +2854,16 @@ def slide_13_paper_results(talk: Talk) -> None:
         shapes,
         (M, TOP + height + 0.25, CW, BOTTOM - TOP - height - 0.25),
         [
-            ("AmbieGen ties Frenetic on failures found ", {"bold": True}),
-            "— and won the SBST 2022 tool competition, where the diversity of the failing roads counts too.",
+            ("AmbieGen ties Frenetic ", {"bold": True}),
+            "— another search-based testing tool, like AmbieGen a road generator — on failures found, "
+            "and won the SBST 2022 tool competition, where the diversity of the failing roads counts too.",
         ],
         size=16,
     )
 
 
 def demo_slide(
-    talk: Talk, *, kicker, title, notes, source, run, tiles, chart, images, live
+    talk: Talk, *, kicker, title, notes, source, run, tiles, chart, images, caveat
 ) -> None:
     """Shared layout of the two live-demo slides: stat tiles, convergence chart, two images."""
     slide = talk.content(kicker, title, notes, source=source)
@@ -2808,8 +2881,13 @@ def demo_slide(
         chart["bar"],
         **chart["axis"],
     )
-    add_text(
-        shapes, (M, top + image + 0.05, chart_w, 0.28), live, size=12.5, color=AMBER_DEEP, bold=True
+    add_text(  # one honest line on variance; the terminal read of cv_min lives in the notes
+        shapes,
+        (M, top + image + 0.05, chart_w, 0.28),
+        caveat,
+        size=12.5,
+        color=AMBER_DEEP,
+        bold=True,
     )
     x = M + chart_w + 0.28
     for path, crop, zoom, caption, alt in images:
@@ -2834,7 +2912,9 @@ def slide_14_demo_a(talk: Talk) -> None:
             (
                 "[10:45, launch at 11:00] Demo A is the tool's own robot problem, "
                 f"unmodified, with a bounded budget: NSGA-II, population {budget['pop_size']}, "
-                f"{budget['n_gen']} generations, seed {robot['seed']}."
+                f"{budget['n_gen']} generations, seed {robot['seed']}. One run only - the paper's "
+                "reference numbers are 30-run averages, and re-running with other seeds is on the "
+                "'if we had more time' list of slide 18."
             ),
             (
                 "LAUNCH NOW: .venv\\Scripts\\python.exe runners\\run_builtin_robot.py - it takes about "
@@ -2870,7 +2950,7 @@ def slide_14_demo_a(talk: Talk) -> None:
                 f"evaluations ({budget['pop_size']} × {budget['n_gen']})",
                 False,
             ),
-            (f"{fitness[0]:.1f}", f"best A* path · bar {ROBOT_BAR}", True),
+            (f"{fitness[0]:.1f}", f"best A* path · bar {ROBOT_BAR} cells", True),
             (f"{robot['novelty']:.3f}", f"suite novelty ({len(fitness)} tests)", False),
         ),
         chart={
@@ -2893,12 +2973,12 @@ def slide_14_demo_a(talk: Talk) -> None:
                 robot["images"] / f"{index}.png",
                 robot_crop(),
                 1,
-                f"tc{index} · path length {fitness[index]:.1f}",
+                f"tc{index} · path length {fitness[index]:.1f} cells",
                 f"Generated maze, test case {index}: black walls and the red A* path of length {fitness[index]:.1f}.",
             )
             for index in (0, 4)
         ],
-        live=[["Live in the terminal: ", CV_MIN, f" falls {cv[0]:.2f} → {cv[-1]:.2f}"]],
+        caveat=f"Single run, seed {robot['seed']} — the paper averages 30 runs.",
     )
 
 
@@ -2960,7 +3040,7 @@ def slide_15_mountain_pass(talk: Talk) -> None:
         # the key of team_scenario_config.json, in mono like the two vehicle_env keys above
         (
             "failure_threshold",
-            "lane deviation that fails",
+            "failing deviation (units)",
             8,
             (shipped_bar, 8),
             (bar, 8),
@@ -3081,8 +3161,10 @@ def slide_16_demo_b(talk: Talk) -> None:
         title=f"Mountain Pass: {fitness[0]:.2f} against a bar of {bar}",
         notes=[
             (
-                "[15:00] LAUNCH NOW: .venv\\Scripts\\python.exe runners\\run_team_vehicle.py "
-                f"- same search, our scenario; it finishes in about {team['wall_s']:.0f} seconds."
+                f"[15:00] LAUNCH NOW: .venv\\Scripts\\python.exe runners\\run_team_vehicle.py "
+                f"- same search, our scenario; it finishes in about {team['wall_s']:.0f} seconds. "
+                f"As with demo A: one run at seed {team['seed']} - the paper's reference numbers are "
+                "30-run averages."
             ),
             (
                 f"Expected last lines: 'The highest fitness found: {fitness[0]:.6f}', "
@@ -3111,7 +3193,7 @@ def slide_16_demo_b(talk: Talk) -> None:
         run=team,
         tiles=(
             (f"{team['wall_s']:.1f} s", f"wall clock · {team['evals'][-1]} evaluations", False),
-            (f"{fitness[0]:.3f}", f"best lane deviation · bar {bar}", True),
+            (f"{fitness[0]:.3f}", f"best lane deviation · bar {bar} units", True),
             (f"{cv[0]:.2f} → {cv[-1]:.2f}", [[CV_MIN, f" over {len(cv)} generations"]], False),
             (f"{team['novelty']:.3f}", f"suite novelty ({len(fitness)} tests)", False),
         ),
@@ -3137,11 +3219,11 @@ def slide_16_demo_b(talk: Talk) -> None:
                 road_crop(windows[index]),
                 3,
                 [  # colour key in the image's own colours (matplotlib "b" and "y" in the tool);
-                    # short enough for one line in qa_presentation's width estimate too
+                    # short enough for one line in qa_deck's width estimate too
                     [
-                        f"tc{index} · deviation {fitness[index]:.2f} · ",
+                        f"tc{index} · {fitness[index]:.2f} units · ",
                         ("●", {"rgb": "0000FF"}),
-                        " car  ",
+                        " car ",
                         ("●", {"rgb": "BFBF00"}),
                         " road",
                     ]
@@ -3151,7 +3233,7 @@ def slide_16_demo_b(talk: Talk) -> None:
             )
             for index in (0, 1)
         ],
-        live=[["Live in the terminal: ", CV_MIN, f" falls {cv[0]:.2f} → {cv[-1]:.2f}"]],
+        caveat=f"Single run, seed {team['seed']} — the paper averages 30 runs.",
     )
 
 
@@ -3170,9 +3252,14 @@ def slide_17_discussion(talk: Talk) -> None:
             ),
             (
                 "Limits: the fitness is a surrogate - a 2D kinematic model, no pedestrians, traffic or "
-                "other cars; the authors list those as future work. The problem zoo is small. The "
-                "dependencies are fragile: a newer pymoo (0.6.2 in our test) crashes the tool, and three "
-                "imported packages are missing from requirements.txt. And the README lags the code."
+                "other cars; the authors list those as future work. Closing the loop from slide 5: our "
+                "own two runs stop at the simplified model - the open-source tool ships no working "
+                "full-simulator pipeline (its BeamNG code is commented out) and we set none up, so we "
+                "have no full-simulator validation of our scenarios; the paper's failure counts come "
+                "from the full simulators. That is a gap relative to the paper's pipeline. The problem "
+                "zoo is small. The dependencies are fragile: a newer pymoo (0.6.2 in our test) crashes "
+                "the tool, and three imported packages are missing from requirements.txt. And the "
+                "README lags the code."
             ),
             (
                 "All four limits were reproduced on this machine on 16 October 2026; the exact errors "
@@ -3207,7 +3294,10 @@ def slide_17_discussion(talk: Talk) -> None:
             "Limits",
             SLATE,
             (
-                ("A surrogate, not reality", "2D models: no pedestrians, traffic or other cars"),
+                (
+                    "A surrogate, not reality",
+                    "our runs stop at the simplified model; the BeamNG pipeline ships commented out",
+                ),
                 ("Small problem zoo", "two systems under test, three algorithms"),
                 (
                     "Fragile dependencies",
@@ -3389,7 +3479,7 @@ def slide_19_references(talk: Talk) -> None:
     y = TOP
     per_line = int(
         (lw - 0.55) / (12.5 * 0.5 / 72)
-    )  # characters per line, as qa_presentation estimates them
+    )  # characters per line, as qa_deck estimates them
     for tag, text in REFERENCES:
         height = math.ceil(len(text) / per_line) * 12.5 * 1.26 / 72 + 0.08
         add_text(shapes, (M, y, 0.5, 0.3), tag, size=13, bold=True, color=AMBER_DEEP, font=MONO)
@@ -3435,15 +3525,20 @@ def slide_20_close(talk: Talk) -> None:
         "slide 20 notes: the two runs no longer share one evaluation budget",
     )
     slide = talk.content(
-        "PART 2 · LIVE DEMO",
-        "See it run — the exact commands",
+        "PART 2 · APPENDIX",
+        "Reproduce our runs — the exact commands",
         [
             (
-                "[18:00] Everything you saw can be reproduced with two commands from "
-                "the course folder, after the one-time setup in demo-run.md: clone the tool next to the "
-                "runners and install pymoo 0.6.0 with the other packages."
+                "[18:00] Appendix after the close: everything you saw can be reproduced with two "
+                "commands from the course folder, after the one-time setup in demo-run.md: clone the "
+                "tool next to the runners and install pymoo 0.6.0 with the other packages."
             ),
             "Thank you - questions? Buffer until minute 20.",
+            (
+                "Contribution: Andrei Mihai Visalon 50 per cent (part 1 - the problem, the framework, "
+                "the method) · Antonio Lipan 50 per cent (part 2 - the case studies, the results, the "
+                "live demo); declared total 100 per cent, decided 16 December 2026."
+            ),
             (
                 "Likely questions. Why not the full simulator? It is not shipped - the BeamNG pipeline "
                 "is commented out in the open-source tool. Why did no test cross the bar? Budget: "
@@ -3545,9 +3640,9 @@ def build(path: Path = OUT) -> Path:
     draft = path.with_name(f"{path.stem}.unaudited{path.suffix}")
     try:
         talk.save(draft)
-        slides, issues = qa_presentation.audit_presentation(draft)
+        slides, issues = qa_deck.audit_presentation(draft)
         check(slides == len(SLIDES), f"expected {len(SLIDES)} slides, the file has {slides}")
-        check(not issues, "qa_presentation found issues:\n  " + "\n  ".join(issues))
+        check(not issues, "qa_deck found issues:\n  " + "\n  ".join(issues))
         draft.replace(path)
     finally:
         draft.unlink(missing_ok=True)
@@ -3555,4 +3650,4 @@ def build(path: Path = OUT) -> Path:
 
 
 if __name__ == "__main__":
-    print(f"built {build().name}: {len(SLIDES)} slides, qa_presentation clean")
+    print(f"built {build().name}: {len(SLIDES)} slides, qa_deck clean")
