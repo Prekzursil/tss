@@ -36,7 +36,7 @@ identical figures), and both mutation tools were re-run per suite on
 
 AI assistance for every deliverable is itemized per the required
 tool/purpose/prompt/result/edits/validation format in [`AI_USAGE.md`](AI_USAGE.md)
-(13 logged uses, including Phase 7 Hypothesis property-based testing and the 2026-11-05 audit). This is
+(14 logged uses, including Phase 7 Hypothesis property-based testing, the 2026-11-05 audit and the 2026-12-16 review-fix pass). This is
 an individual submission by **Andrei Mihai Visalon** (100 % contribution across
 all points 1–7, declared in [`README.md`](README.md)). In addition to the 212
 example-based tests for Tasks 1–7, Phase 7 adds 8 Hypothesis property tests in

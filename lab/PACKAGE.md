@@ -8,7 +8,7 @@ Andrei Mihai Visalon — FMI, Master IS, 2026-2027.
 
 | # | File | What it is |
 |---|------|-----------|
-| 1 | `TSS_Lab_Presentation.pptx` | The 13-slide deck you present (speaker notes on every slide, Step 1 → Step 7 → Results → AI usage & contribution → Takeaways) |
+| 1 | `TSS_Lab_Presentation.pptx` | The 14-slide deck you present (speaker notes on every slide; each step slide is labelled with the assignment point it satisfies — steps 1-3 = points 1a-1c, step 4 = points 2-3, step 5 = point 4, step 6 = points 5-7, step 7 = the bonus; then Results → AI usage & contribution → Takeaways) |
 | 2 | `TSS_Lab_Documentation.docx` / `TSS_Lab_Documentation.pdf` | The full end-to-end documentation (Word + PDF ready to send/upload): functions specified & why, all 7 requirements + Phase 7, live-demo guide, expected questions + answers |
 | 3 | `FUNCTIONS.md` | Quick-reference: every function, its exact signature, fault sites, worked examples, which suite tests it |
 | 4 | `SPEC.md` | The black-box specification (the requirements baseline from which the EP, BVA and CEG tests derive; MC/DC takes its conditions from the code) |
@@ -17,7 +17,7 @@ Andrei Mihai Visalon — FMI, Master IS, 2026-2027.
 | 7 | `mutants/` | The three hand-built order-1 mutants (`mutant_equivalent.py`, `mutant_killed.py`, `mutant_surviving.py`) + `run_demo.py` |
 | 8 | `docs/` | Derivation & analysis documents: `ep.md`, `bva.md`, `ceg.md`, `mcdc.md`, `cfg.drawio`, `cfg.svg`, `cfg-analysis.md`, `gen_cfg.py`, `coverage-comparison.md`, `mutants-manual.md`, `mutation-analysis.md` |
 | 9 | `README.md`, `REPORT.md`, `AI_USAGE.md` | The delivered lab overview, technical report, and mandatory AI usage log |
-| 10 | `run_lab.ps1`, `run_lab.sh` | One-command test & demo runners for PowerShell and Bash |
+| 10 | `run_lab.ps1`, `run_lab.sh`, `run_mutation.sh` | One-command test & demo runners for PowerShell and Bash, plus the turnkey task-7 mutation reproduction (mutmut + cosmic-ray × 4 suites) |
 
 ## Run everything locally (from this folder)
 
@@ -47,6 +47,8 @@ Using the helper scripts (PowerShell or Git Bash / WSL):
 ./run_lab.sh coverage
 ./run_lab.sh cfg
 ./run_lab.sh mutants
+./run_mutation.sh --plan   # task 7: prepare mutmut/cosmic-ray scratch trees (no tool run)
+./run_mutation.sh all      # task 7: reproduce the 8 documented tool × suite tallies
 ```
 
 Or directly via `python`:

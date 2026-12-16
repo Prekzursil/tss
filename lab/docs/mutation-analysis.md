@@ -24,6 +24,12 @@ count for each tool.
 
 ## Measurement protocol
 
+The whole protocol below is shipped as a turnkey runner:
+`./run_lab.sh mutation` (or directly `./run_mutation.sh [all|ep|bva|ceg|mcdc]`,
+`--plan` prepares the scratch trees without running any tool) reproduces the
+eight tallies of the results table, checks each against the documented
+killed/survived pair, and re-checks `pricing.py`'s md5 before and after.
+
 Both tools ran on **copies** — `pricing.py` itself is untouched
 (verified: md5 `6d716bcc5d258808c8b2ec98aaf550d9` before and after every run).
 

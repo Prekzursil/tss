@@ -22,7 +22,10 @@ python -m pytest tests/test_ep.py tests/test_bva.py tests/test_ceg.py tests/test
 ```
 
 Environment: Python 3.14.6, pytest 8.4.2, pytest-cov 7.1.0, coverage 7.15.2
-(Windows). Measured module: `pricing.py` — 57 statements, 22 branch
+(Windows). coverage.py/pytest-cov is used under the assignment's language note
+(any language with unit tests and a coverage tool), since reference [6] lists
+predominantly Java tools (Cobertura, JaCoCo, Clover, …) and this module is
+Python. Measured module: `pricing.py` — 57 statements, 22 branch
 destinations. The **only** exclusion is the defensive guard
 `if total < 0:  # pragma: no cover` at `pricing.py:148-149`; the combined
 JSON run reports `excluded_lines: [148, 149]` and no `.coveragerc`/`setup.cfg`
