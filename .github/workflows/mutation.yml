@@ -1,0 +1,104 @@
+# Mutation gate — mutmut 3.8.0 (the tool pinned by lab/docs/mutation-analysis.md)
+# over lab/pricing.py, run against ALL FIVE suites together (the lab doc measured
+# EP/BVA/CEG/MC-DC one suite at a time; this gate is their union plus the
+# property and mutation-hardening suites).
+#
+# Threshold: score >= 90.00%, where score = (killed + timeout) / (total - skipped)
+# (mutmut's own CI/CD formula, exported by `mutmut export-cicd-stats`; identical
+# to the lab doc's killed/(killed+survived) convention because this run produces
+# no timeout/skipped/suspicious outcomes). The 17 surviving mutants that keep the
+# ceiling at 90.34% are provably equivalent or unreachable — the analysis is in
+# CONTRIBUTING.md ("Mutation gate"); the score is raised only by adding tests,
+# never by pruning mutants.
+#
+# Protocol notes (mirror lab/docs/mutation-analysis.md):
+#   * mutmut 3.x needs os.fork() → Linux runner (it refuses native Windows).
+#   * pytest is pinned to 9.1.1: pytest 9.2 removed item._nodeid, which mutmut
+#     3.8.0's stats hook reads (AttributeError at collection).
+#   * The run happens in a scratch COPY of lab/ (pricing.py + tests/ +
+#     pyproject.toml), because mutmut writes its generated tree into ./mutants/,
+#     which would collide with the committed demo drivers in lab/mutants/.
+#   * lab/tests/conftest.py APPENDS lab/ to sys.path (does not insert) so
+#     mutmut's mutants tree stays first — same deviation the lab doc documents.
+name: mutation
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  schedule:
+    # weekly, off CodeQL's 03:23 Monday slot so the two never queue together
+    - cron: "41 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-${{ github.ref }}
+  # superseded pull-request runs are cancelled; default-branch runs always finish
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  mutation:
+    name: mutmut >= 90% on lab/pricing.py
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12" # the lab's measured mutmut environment (WSL 3.12)
+
+      - name: Install mutmut + test deps
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "mutmut==3.8.0" "pytest==9.1.1" "hypothesis>=6.100"
+
+      - name: Stage scratch copy of lab/ (never mutate the tracked tree)
+        run: |
+          mkdir -p "$RUNNER_TEMP/mutlab"
+          cp lab/pricing.py lab/pyproject.toml "$RUNNER_TEMP/mutlab/"
+          cp -r lab/tests "$RUNNER_TEMP/mutlab/tests"
+          cd "$RUNNER_TEMP/mutlab" && md5sum pricing.py
+
+      - name: Run mutmut (all suites vs every mutant)
+        working-directory: ${{ runner.temp }}/mutlab
+        run: mutmut run
+
+      - name: Mutation score gate (>= 90.00%)
+        working-directory: ${{ runner.temp }}/mutlab
+        run: |
+          mutmut results || true
+          python - <<'EOF'
+          import json
+          import sys
+          from pathlib import Path
+
+          stats_path = Path("mutants/mutmut-cicd-stats.json")
+          if not stats_path.exists():
+              print("FAIL: mutmut-cicd-stats.json missing — mutmut run produced no results")
+              sys.exit(1)
+
+          s = json.loads(stats_path.read_text())
+          tested = s["total"] - s["skipped"]
+          score = 0.0 if tested <= 0 else (s["killed"] + s["timeout"]) / tested * 100
+          print(
+              f"killed={s['killed']} survived={s['survived']} timeout={s['timeout']} "
+              f"no_tests={s['no_tests']} skipped={s['skipped']} suspicious={s['suspicious']} "
+              f"segfault={s['segfault']} total={s['total']}"
+          )
+          print(f"mutation score: {score:.2f}% (gate: >= 90.00%)")
+
+          if s["suspicious"] or s["segfault"] or s["check_was_interrupted_by_user"]:
+              print("FAIL: run not clean (suspicious/segfault/interrupted mutants present)")
+              sys.exit(1)
+          if score < 90.0:
+              print("FAIL: mutation score below the 90.00% gate — add tests that kill survivors")
+              sys.exit(1)
+          print("PASS: mutation score gate")
+          EOF

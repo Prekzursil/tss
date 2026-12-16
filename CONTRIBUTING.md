@@ -15,6 +15,7 @@ and native CI:
 | `tss-ci` | tests + **100% line AND branch coverage** on the measured scope, on ubuntu + windows, py3.15 | `.github/workflows/ci.yml` |
 | `quality` | on py3.15: ruff lint+format, basedpyright (standard), coverage re-asserted, opengrep SAST, gitleaks, osv-scanner — **zero tolerance** (`deps-severity-floor: any`) | `.github/workflows/quality.yml` |
 | `CodeQL` | code scanning, on push/PR/weekly | `.github/workflows/codeql.yml` |
+| `mutation` | **mutation score ≥ 90%**: mutmut 3.8.0 over `lab/pricing.py` against all five suites, on PR/push/weekly | `.github/workflows/mutation.yml` |
 
 Run locally before pushing:
 
@@ -24,6 +25,67 @@ python -m pytest --cov --cov-branch   # must end at 100.00% and 0 failures
 python -m ruff check .
 python -m ruff format --check .
 ```
+
+## Mutation gate
+
+`.github/workflows/mutation.yml` runs **mutmut 3.8.0** (the tool pinned by
+`lab/docs/mutation-analysis.md`) over `lab/pricing.py` with **all five suites**
+together — the lab doc measured EP/BVA/CEG/MC-DC one suite at a time; the gate
+is their union plus `test_properties.py` and the mutation-hardening suite — and
+fails below **90.00%**, using mutmut's own CI/CD score
+`(killed + timeout) / (total − skipped)` from `mutmut export-cicd-stats`
+(identical to the lab doc's `killed / (killed + survived)` convention, because
+this run produces no timeout/skipped/suspicious outcomes).
+
+Constraints the workflow encodes (do not "simplify" them away):
+
+- mutmut 3.x needs `os.fork()` → Linux only (it refuses native Windows; use
+  WSL or the CI job).
+- pytest is pinned to **9.1.1** there: pytest 9.2 removed `item._nodeid`,
+  which mutmut 3.8.0's stats hook reads.
+- The run happens in a **scratch copy** of `lab/` (`pricing.py` + `tests/` +
+  `pyproject.toml`): mutmut writes its generated tree into `./mutants/`,
+  which would collide with the committed demo drivers in `lab/mutants/`.
+- `lab/tests/conftest.py` **appends** `lab/` to `sys.path` (does not insert)
+  so mutmut's mutants tree stays first — the same deviation the lab doc
+  documents for its scratch runs.
+
+Reproduce the gate locally (Linux/WSL, ~1–2 min):
+
+```bash
+python -m pip install "mutmut==3.8.0" "pytest==9.1.1" "hypothesis>=6.100"
+mkdir -p /tmp/mutlab && cd /tmp/mutlab
+cp <repo>/lab/pricing.py <repo>/lab/pyproject.toml .
+cp -r <repo>/lab/tests tests
+mutmut run && mutmut results && mutmut export-cicd-stats
+cat mutants/mutmut-cicd-stats.json   # killed/(killed+survived) must be >= 0.90
+```
+
+Current state (measured 2026-12-16, pricing.py md5 `53bdc5bb…4bf56`, the same
+code the lab doc measured): **159 killed / 17 survived / 176 total = 90.34%**.
+The 17 survivors are provably equivalent or unreachable, so the score is
+raised only by adding tests — never by pruning mutants or config:
+
+- 8× default-arg string mutants (`rounding="half_up"` → `"XXhalf_upXX"` /
+  `"HALF_UP"` on all four functions): unobservable, because
+  `_ROUNDING_MAP.get(str(x), ROUND_HALF_UP)` falls back to HALF_UP for
+  unknown strings — the same rounding the default names.
+- 4× rounding-forwarding mutants on the `taxable` / `total` re-quantize
+  sites (`rounding=None` / dropped keyword): both values are always exact
+  2-dp Decimals, so the quantize is a no-op in every mode.
+- 2× guard-boundary mutants (`taxable < 0` → `<= 0`, `total < 0` → `<= 0`):
+  at the only differing input (`Decimal("-0.00")` / `0.00`) both branches
+  write the identical value.
+- 3× mutants inside the unreachable `if total < 0:` clamp (`# pragma: no
+  cover`): the branch cannot execute, `total` is non-negative by
+  construction.
+
+Known wart, documented not fixed (pricing.py is frozen): with a subtotal in
+(−0.005, 0) the original reports `taxable_subtotal = Decimal("-0.00")`
+(`str() == "-0.00"`); killing the `taxable < 0 → <= 0` survivor would mean
+enshrining that leak as expected behavior, so the suite instead pins the
+canonical-zero contract on every field the composition *writes*
+(`test_mutation_hardening.py`, invariants M2a–M2f).
 
 ## Coverage scope, stated honestly
 

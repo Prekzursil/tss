@@ -22,3 +22,13 @@ branch = true
 show_missing = true
 precision = 2
 fail_under = 100
+
+# Mutation gate (mutmut 3.8.0, the tool pinned by lab/docs/mutation-analysis.md).
+# Run from a scratch COPY of lab/ (pricing.py + tests/ + this file) exactly like
+# .github/workflows/mutation.yml does — never in-place, because mutmut writes
+# its generated tree into ./mutants/ which would collide with the committed
+# demo drivers in lab/mutants/. All five suites run against every mutant
+# (the lab doc measured them one suite at a time; the gate is the union).
+[tool.mutmut]
+source_paths = ["pricing.py"]
+pytest_add_cli_args_test_selection = ["tests"]

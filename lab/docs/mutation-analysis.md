@@ -293,3 +293,47 @@ set is the mutator table in `mutmut/mutation/mutators.py` (receipts below):
   1023–1364 s each; every scratch `pricing.py` restored (md5
   `8f75d974…3127682`) and the package's `pricing.py` unchanged before and
   after both runs.
+
+## Combined-suite run (2026-12-16) — the CI gate baseline
+
+Task 7 measured each suite **separately**. The CI gate
+(`.github/workflows/mutation.yml`, see CONTRIBUTING.md "Mutation gate") runs
+mutmut 3.8.0 with **all suites together** — EP + BVA + CEG + MC/DC +
+`test_properties.py` (Hypothesis, ci profile = 200 examples) — plus the
+mutation-hardening suite `test_mutation_hardening.py` added the same day.
+Protocol identical to the per-suite runs above (scratch copy of `pricing.py` +
+`tests/` + config; conftest appends instead of inserting `lab/`), on Python
+3.12 with pytest 9.1.1 (mutmut 3.8.0 is incompatible with pytest 9.2's removal
+of `item._nodeid`), `pricing.py` md5 `53bdc5bb…4bf56` — the same code the
+per-suite tables measured.
+
+| Suite set | Killed | Survived | Total | Score | Wall time |
+|---|---:|---:|---:|---:|---|
+| five suites, before hardening | 149 | 27 | 176 | **84.66 %** | 44 s |
+| five suites + hardening suite | 159 | 17 | 176 | **90.34 %** | 80 s |
+
+The 10 newly killed survivors fall in two classes, each closed by a named
+invariant in `test_mutation_hardening.py` (expected values from the SPEC, not
+read back from the implementation):
+
+- **M1 — rounding-mode propagation** (4): mutants that forward the half_up
+  default into the subtotal quantize / the `compute_vat` call
+  (`rounding=None`, dropped keyword). Invisible to half_up-only assertions
+  because the unknown-mode fallback of `quantize_money` is HALF_UP; killed by
+  pinning `2.345 → 2.34` under `rounding="down"` and the exact tie
+  `2.00 × 17.25 % = 0.345 → 0.34` under `rounding="half_even"`.
+- **M2 — canonical zero** (6): `<= 0` → `< 0` / `> 0` → `>= 0` guard
+  boundary mutants, killed through the negative-zero channel: a mutated guard
+  lets `Decimal("-0.00")` slip into the quantize path, which preserves the
+  sign, so the field renders `"-0.00"`. The suite pins the contract "zero
+  money fields are canonical non-negative zero" (M2a–M2f) for fee value, VAT
+  rate, VAT base, discount, shipping and VAT override.
+
+The 17 remaining survivors are equivalent or unreachable (full list in
+CONTRIBUTING.md): 8 default-arg string mutants (the `_ROUNDING_MAP` fallback
+is HALF_UP, the rounding the default names), 4 rounding-forwarding mutants on
+no-op re-quantize sites (`taxable`/`total` are always exact 2-dp), 2
+guard-boundary mutants whose branches write the identical value at the only
+differing input, and 3 mutants inside the unreachable `if total < 0:` clamp.
+Ceiling: 159/176 = 90.34 %, which is also the gate threshold's headroom source
+(gate: ≥ 90.00 %, raised only by adding tests).
