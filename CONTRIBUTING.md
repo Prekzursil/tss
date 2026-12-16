@@ -30,16 +30,16 @@ python -m ruff format --check .
 Measured at **100% line+branch** (enforced, not aspirational):
 
 - `lab/pricing.py` — the systematic-testing analysis target (212 tests)
-- `course/qa_presentation.py` — the presentation QA gate (19 tests on synthetic files)
+- `course/qa_deck.py` — the presentation QA gate (19 tests on synthetic files)
 
 Deliberately **outside** the measured scope — one-shot experiment/artifact
 generators whose *outputs* are the committed, QA'd deliverables
 (see `pyproject.toml → [tool.coverage.run] omit`, with rationale):
 
-- `course/build_presentation.py` — generates the committed
-  `TSS_Course_Presentation.pptx`; verified by running `qa_presentation.py` on
+- `course/build_deck.py` — generates the committed
+  `presentation.pptx`; verified by running `qa_deck.py` on
   the produced artifact (the build itself fails on a QA finding) and exercised
-  end to end by `course/tests/test_build_presentation.py` (a fresh build audits
+  end to end by `course/tests/test_build_deck.py` (a fresh build audits
   clean, has notes on every slide, rebuilds byte-identically and matches the
   committed file part for part — rebuild and commit the presentation whenever
   the generator or the evidence changes)
@@ -64,8 +64,8 @@ tables in the docs) without re-running the experiment that produced them.
 
 ## The course documents
 
-`course/TSS_Course_Presentation.pptx` is generated: change
-`course/build_presentation.py`, run it and commit the script and the file
+`course/presentation.pptx` is generated: change
+`course/build_deck.py`, run it and commit the script and the file
 together.
 
 `course/TSS_Course_Documentation.md` is the text of the team briefing; the

@@ -1,5 +1,11 @@
 # QZP Onboarding — Finish Report (`Prekzursil/tss`)
 
+> **Note (2026-12-16).** This report is a dated record of the October onboarding state.
+> Its course figures (the deck then named `deck.pptx`, built by `build_deck.py`, 230 tests)
+> describe that state, not the current one: the files were renamed on 2026-12-05 and again
+> on 2026-12-16, and the suite now counts 251 tests. The rename history is in
+> `course/TSS_Course_Documentation.md` §12 and `course/AI_USAGE.md`.
+
 Branch `main` @ `1a0a504` (merge commit of PR #1). All facts below were read
 from this tree or via the GitHub API / `gh` CLI on 2026-10-31.
 

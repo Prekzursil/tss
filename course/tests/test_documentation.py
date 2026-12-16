@@ -17,14 +17,14 @@ COURSE_ROOT = Path(__file__).resolve().parent.parent
 if str(COURSE_ROOT) not in sys.path:
     sys.path.insert(0, str(COURSE_ROOT))
 
-import build_presentation  # noqa: E402
+import build_deck  # noqa: E402
 
 NAME = "TSS_Course_Documentation"
 TEXT = (COURSE_ROOT / f"{NAME}.md").read_text(encoding="utf-8")
 
 
 def test_run_figures_match_the_evidence():
-    evidence = build_presentation.load_evidence()
+    evidence = build_deck.load_evidence()
     robot, team = evidence["robot"], evidence["team"]
     config = team["config"]
     budget, road = config["ga"], config["vehicle_env"]
@@ -35,7 +35,7 @@ def test_run_figures_match_the_evidence():
             f"{robot['evals'][-1]} evaluations, seed {robot['seed']}"
         ),
         f"| Duration | {robot['wall_s']:.1f} s | {team['wall_s']:.1f} s |",
-        f"Route length {robot['fitness'][0]:.1f}; the bar is {build_presentation.ROBOT_BAR}",
+        f"Route length {robot['fitness'][0]:.1f}; the bar is {build_deck.ROBOT_BAR}",
         f"Lane deviation {team['fitness'][0]:.3f}; our bar is {bar}",
         f"Falls from {robot['cv_min'][0]:.2f} to {robot['cv_min'][-1]:.2f}",
         f"Falls from {team['cv_min'][0]:.2f} to {team['cv_min'][-1]:.2f}",
@@ -45,7 +45,7 @@ def test_run_figures_match_the_evidence():
         f"a deviation of {bar} instead of {config['failure_threshold_shipped_default']}",
         f"falling from {robot['cv_min'][0]:.2f} to {robot['cv_min'][-1]:.2f}",
         f"point at {team['fitness'][0]:.2f} against the bar of {bar}",
-        f"has {len(build_presentation.SLIDES)} slides",
+        f"has {len(build_deck.SLIDES)} slides",
     ]
     missing = [figure for figure in figures if figure not in TEXT]
     assert missing == [], "these figures, formatted from evidence/, are not in the documentation"

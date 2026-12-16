@@ -1,10 +1,10 @@
 """QA for the course presentation: text overflow, shapes outside the slide, placeholders.
 
 Usage:
-    python qa_presentation.py [path-to-pptx]
+    python qa_deck.py [path-to-pptx]
 
 Exit code is 0 when no issues are found, 1 otherwise (CI-friendly). The path
-defaults to ``TSS_Course_Presentation.pptx`` next to this script.
+defaults to ``presentation.pptx`` next to this script.
 """
 
 from __future__ import annotations
@@ -92,7 +92,7 @@ def audit_presentation(path: str | Path) -> tuple[int, list[str]]:
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     path = (
-        Path(argv[0]) if argv else Path(__file__).resolve().parent / "TSS_Course_Presentation.pptx"
+        Path(argv[0]) if argv else Path(__file__).resolve().parent / "presentation.pptx"
     )
     slides, issues = audit_presentation(path)
     print(f"presentation: {path.name} — slides: {slides}")
