@@ -50,7 +50,11 @@ Constraints the workflow encodes (do not "simplify" them away):
   so mutmut's mutants tree stays first — the same deviation the lab doc
   documents for its scratch runs.
 
-Reproduce the gate locally (Linux/WSL, ~1–2 min):
+Reproduce the gate locally (Linux/WSL, ~1–2 min). This is the **combined CI
+gate** (all five suites + the hardening suite, one 90% threshold) — distinct
+from `lab/run_mutation.sh` / `./run_lab.sh mutation`, which reproduce the
+**per-suite lab tallies** of `lab/docs/mutation-analysis.md` (8 tool × suite
+table rows, EP/BVA/CEG/MC-DC one suite at a time):
 
 ```bash
 python -m pip install "mutmut==3.8.0" "pytest==9.1.1" "hypothesis>=6.100"
