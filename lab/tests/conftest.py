@@ -13,8 +13,15 @@ from pathlib import Path
 
 LAB_ROOT = Path(__file__).resolve().parent.parent
 
+# APPEND, not insert: mutmut 3.8 puts its generated mutants/ tree first on
+# sys.path and ABORTS ("tests recorded trampoline hits but none match any
+# mutant key") when a conftest sys.path-injection shadows that tree
+# (mutmut __main__.py:_check_test_to_mutant_associations). Appending keeps
+# mutmut working while normal pytest behavior is unchanged: nothing else on
+# sys.path provides a ``pricing`` module, so lab/ is still where the import
+# resolves. The same deviation is documented in lab/docs/mutation-analysis.md.
 if str(LAB_ROOT) not in sys.path:
-    sys.path.insert(0, str(LAB_ROOT))
+    sys.path.append(str(LAB_ROOT))
 
 try:
     from hypothesis import settings
