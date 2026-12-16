@@ -24,8 +24,8 @@ if str(COURSE_ROOT) not in sys.path:
     sys.path.insert(0, str(COURSE_ROOT))
 
 import build_deck  # noqa: E402
-from build_deck import NBSP  # noqa: E402
 import qa_deck  # noqa: E402
+from build_deck import NBSP  # noqa: E402
 
 
 @pytest.fixture(scope="module")

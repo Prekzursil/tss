@@ -2882,7 +2882,12 @@ def demo_slide(
         **chart["axis"],
     )
     add_text(  # one honest line on variance; the terminal read of cv_min lives in the notes
-        shapes, (M, top + image + 0.05, chart_w, 0.28), caveat, size=12.5, color=AMBER_DEEP, bold=True
+        shapes,
+        (M, top + image + 0.05, chart_w, 0.28),
+        caveat,
+        size=12.5,
+        color=AMBER_DEEP,
+        bold=True,
     )
     x = M + chart_w + 0.28
     for path, crop, zoom, caption, alt in images:

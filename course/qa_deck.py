@@ -91,9 +91,7 @@ def audit_presentation(path: str | Path) -> tuple[int, list[str]]:
 
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
-    path = (
-        Path(argv[0]) if argv else Path(__file__).resolve().parent / "presentation.pptx"
-    )
+    path = Path(argv[0]) if argv else Path(__file__).resolve().parent / "presentation.pptx"
     slides, issues = audit_presentation(path)
     print(f"presentation: {path.name} — slides: {slides}")
     if issues:
